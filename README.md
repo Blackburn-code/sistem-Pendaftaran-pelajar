@@ -1,28 +1,29 @@
-# Pendaftaran Tadika
+# Sistem Pengurusan Tadika
 
-Sistem ringkas untuk mendaftar pelajar tadika 4, 5 dan 6 tahun. Tidak perlu internet, server atau pemasangan.
+Sistem untuk tadika dengan murid 4, 5 dan 6 tahun. Satu fail sahaja, tanpa internet, server atau pemasangan.
 
-## Cara guna
-1. Simpan `index.html` dalam laptop atau PC.
-2. Dwiklik fail itu untuk membukanya dalam Chrome atau Edge.
-3. Tekan **Daftar pelajar**.
-4. Tekan **Simpan salinan** selepas mendaftar, dan simpan fail itu dalam pendrive.
+## Mula
+1. Simpan `index.html` dalam laptop atau PC dan dwiklik untuk membukanya dalam Chrome atau Edge.
+2. Tekan **Cuba dengan data contoh** untuk melihat sistem. Buang data itu melalui **Tetapan** sebelum guna sebenar.
+3. Dalam **Tetapan**, isi nama tadika, cuti hujung minggu dan yuran sebulan. Dalam **Kelas**, isi nama guru.
+4. Tekan **Daftar murid**, atau **Tampal dari Excel** untuk memasukkan senarai sedia ada.
 
-## Tampal dari Excel
-1. Pilih sesi yang betul.
-2. Dalam Excel, pilih senarai murid termasuk baris tajuk dan tekan Ctrl+C.
-3. Tekan **Tampal dari Excel**, klik kotak, dan tekan Ctrl+V.
-4. Semak padanan lajur dan senarai murid, kemudian tekan **Masukkan**.
-
-Nama wajib ada, bersama tarikh lahir atau MyKid. Maklumat lain boleh diisi kemudian melalui **Edit**.
-
-## Cetak
-Pilih umur (atau semua), kemudian tekan **Cetak senarai**. Nama disusun ikut abjad. Untuk simpan sebagai PDF, pilih **Save as PDF** pada bahagian pencetak.
-
-Untuk kehadiran, tekan **Cetak kehadiran**, kemudian pilih bulan, umur dan cuti hujung minggu. Helaian ini ditanda dengan pen. Cuti umum tidak ditolak secara automatik.
+## Halaman
+| Halaman | Kegunaan |
+|---|---|
+| Utama | Ringkasan kehadiran, yuran, penguasaan dan perkara yang perlu dibuat |
+| Murid | Daftar, edit, cari, tanda berhenti, tampal dari Excel dan cetak senarai ikut abjad |
+| Kelas | Nama kelas dan guru. Murid masuk kelas ikut tahun lahir |
+| Kehadiran | Tanda harian, ringkasan bulanan dan cetak helaian dengan kotak tarikh |
+| Yuran | Rekod bayaran bulanan, tunggakan dan resit |
+| Aktiviti | Jadual aktiviti pembelajaran |
+| Penilaian | Tahap penguasaan TP1 hingga TP6 bagi 6 bidang, dua penggal |
+| Laporan | Kad laporan setiap murid untuk dicetak |
+| Tetapan | Maklumat tadika, simpan dan pulihkan salinan, muat turun untuk Excel |
 
 ## Penting
 - Data disimpan dalam browser. Guna komputer, akaun dan browser yang sama setiap kali.
-- Data hilang jika data browser dikosongkan. Guna **Pulihkan salinan** untuk mendapatkannya semula.
+- Data hilang jika data browser dikosongkan. Tekan **Simpan salinan** setiap hari ada perubahan dan simpan fail itu dalam pendrive.
 - Tiada kata laluan. Kunci komputer apabila tidak digunakan.
 - Jangan muat naik fail salinan atau CSV ke GitHub kerana ia mengandungi maklumat peribadi kanak-kanak.
+- Senarai bidang dan tahap penguasaan berada di permulaan bahagian JavaScript dan boleh diubah.
