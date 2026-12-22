@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sistem Pengurusan Tadika</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0c1440">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
 <style>
 /* ===== 1. RUPA (CSS) ===== tukar warna di sini */
 :root {
@@ -312,8 +316,8 @@ a { color: #2445b8; }
             <button id="btnBuangContoh" class="bahaya" hidden>Buang data contoh</button><input type="file" id="failPulih" accept=".json" hidden>
           </div>
           <h2 style="margin:28px 0 8px">Kemas kini sistem</h2>
-          <p>Versi <span id="versi"></span>. Simpan salinan dahulu, muat turun fail baharu, kemudian gantikan fail lama di tempat yang sama.</p>
-          <p style="margin-top:8px"><a href="https://github.com/Blackburn-code/sistem-Pendaftaran-pelajar/blob/claude/practical-goldberg-4xwbcg/index.html" target="_blank" rel="noopener">Buka halaman muat turun di GitHub</a> <span class="malap">(perlu internet dan log masuk)</span></p>
+          <p>Versi <span id="versi"></span>. <span id="caraLink" hidden>Sistem ini dikemas kini sendiri apabila dibuka dengan internet. Data murid kekal dalam komputer ini.</span><span class="caraFail">Simpan salinan dahulu, muat turun fail baharu, kemudian gantikan fail lama di tempat yang sama.</span></p>
+          <p class="caraFail" style="margin-top:8px"><a href="https://github.com/Blackburn-code/sistem-Pendaftaran-pelajar/blob/claude/practical-goldberg-4xwbcg/index.html" target="_blank" rel="noopener">Buka halaman muat turun di GitHub</a> <span class="malap">(perlu internet dan log masuk)</span></p>
         </div>
       </div>
     </section>
@@ -402,7 +406,7 @@ a { color: #2445b8; }
 
 <script>
 // ===== 3. FUNGSI (JAVASCRIPT) =====
-const VERSI = "2026.12.22";   // tukar setiap kali fail dikemas kini
+const VERSI = "2026.12.22b";   // tukar setiap kali fail dikemas kini
 
 // --- Senarai yang boleh diubah ikut keperluan tadika ---
 const BIDANG = { komunikasi: "Komunikasi", kerohanian: "Kerohanian, Sikap dan Nilai", kemanusiaan: "Kemanusiaan",
@@ -1152,6 +1156,11 @@ $("btnBuangContoh").onclick = () => {
 
 // ===== MULA =====
 $("versi").textContent = VERSI;
+if (location.protocol.startsWith("http")) {   // dibuka melalui link, bukan fail dalam laptop
+  $("caraLink").hidden = false; document.querySelectorAll(".caraFail").forEach(x => x.hidden = true);
+  navigator.serviceWorker?.register("sw.js").catch(() => {});   // supaya boleh dibuka tanpa internet
+  navigator.storage?.persist?.().catch(() => {});               // minta browser jangan buang data
+}
 $("menu").append(...(() => { const l = el("span", undefined, "logo"); l.id = "logoMenu"; return [l]; })(),
   ...MENU.map(([h, t]) => { const a = el("a", undefined, "", ikon(h), t); a.href = "#" + h; return a; }));
 borangAkt.domain.append(...Object.entries(BIDANG).map(([k, v]) => new Option(v, k)), new Option("Umum", "umum"));

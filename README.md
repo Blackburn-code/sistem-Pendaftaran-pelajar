@@ -2,18 +2,19 @@
 
 Sistem untuk tadika dengan murid 4, 5 dan 6 tahun. Satu fail sahaja, tanpa internet, server atau pemasangan.
 
-## Muat turun
-1. Log masuk GitHub dan buka [index.html](https://github.com/Blackburn-code/sistem-Pendaftaran-pelajar/blob/claude/practical-goldberg-4xwbcg/index.html).
-2. Tekan ikon **Download raw file** (anak panah ke bawah) di kanan atas kod.
+## Buka melalui link
+https://blackburn-code.github.io/sistem-Pendaftaran-pelajar/ (selepas GitHub Pages dihidupkan)
 
-## Kemas kini
-1. Dalam sistem lama, tekan **Simpan salinan** di Tetapan.
-2. Muat turun `index.html` yang baharu dari pautan di atas.
-3. Gantikan fail lama dengan nama dan folder yang sama.
-4. Buka semula. Jika senarai kosong, tekan **Pulihkan salinan**. Nombor versi ada di Tetapan.
+- Untuk pasang seperti app, tekan ikon pasang di bar alamat Chrome atau Edge.
+- Selepas dibuka sekali dengan internet, ia boleh dibuka tanpa internet dan dikemas kini sendiri apabila ada internet.
+- Data murid disimpan dalam browser komputer itu sahaja. Komputer atau browser lain bermula kosong.
+- Pindah dari versi fail: **Simpan salinan** dalam versi fail, kemudian **Pulihkan salinan** dalam versi link. Selepas itu guna satu versi sahaja.
+
+## Guna sebagai fail
+Muat turun `index.html` sahaja. Untuk kemas kini, tekan **Simpan salinan** dahulu, kemudian gantikan fail lama dengan nama dan folder yang sama.
 
 ## Mula
-1. Simpan `index.html` dalam laptop atau PC dan dwiklik untuk membukanya dalam Chrome atau Edge.
+1. Buka link di atas, atau dwiklik `index.html`, dalam Chrome atau Edge.
 2. Tekan **Cuba dengan data contoh** untuk melihat sistem. Buang data itu melalui **Tetapan** sebelum guna sebenar.
 3. Dalam **Tetapan**, isi nama tadika, cuti hujung minggu dan yuran sebulan. Dalam **Kelas**, isi nama guru.
 4. Tekan **Daftar murid**, atau **Tampal dari Excel** untuk memasukkan senarai sedia ada.
