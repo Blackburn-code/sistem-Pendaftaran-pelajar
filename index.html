@@ -202,6 +202,7 @@ legend { font-weight: 650; padding: 0; margin-bottom: 8px; }
   .resit .tt { margin-top: auto; padding-bottom: 7mm; }
   #cetak .lapor { page: potret; box-shadow: none; max-width: none; padding: 0; }
 }
+a { color: #2445b8; }
 </style>
 </head>
 <body>
@@ -298,6 +299,7 @@ legend { font-weight: 650; padding: 0; margin-bottom: 8px; }
             <label>Yuran sebulan 4 tahun (RM)<input name="y4" type="number" min="0" step="0.01"></label>
             <label>Yuran sebulan 5 tahun (RM)<input name="y5" type="number" min="0" step="0.01"></label>
             <label>Yuran sebulan 6 tahun (RM)<input name="y6" type="number" min="0" step="0.01"></label>
+            <label class="penuh semak"><input name="penguasaan" type="checkbox"> Tunjuk penguasaan murid di halaman Utama</label>
           </fieldset>
           <button class="utama" type="submit">Simpan tetapan</button>
         </form>
@@ -309,6 +311,9 @@ legend { font-weight: 650; padding: 0; margin-bottom: 8px; }
             <button class="utama" id="btnBackup">Simpan salinan</button><button id="btnPulih">Pulihkan salinan</button><button id="btnExcel">Muat turun murid untuk Excel</button>
             <button id="btnBuangContoh" class="bahaya" hidden>Buang data contoh</button><input type="file" id="failPulih" accept=".json" hidden>
           </div>
+          <h2 style="margin:28px 0 8px">Kemas kini sistem</h2>
+          <p>Versi <span id="versi"></span>. Simpan salinan dahulu, muat turun fail baharu, kemudian gantikan fail lama di tempat yang sama.</p>
+          <p style="margin-top:8px"><a href="https://github.com/Blackburn-code/sistem-Pendaftaran-pelajar/blob/claude/practical-goldberg-4xwbcg/index.html" target="_blank" rel="noopener">Buka halaman muat turun di GitHub</a> <span class="malap">(perlu internet dan log masuk)</span></p>
         </div>
       </div>
     </section>
@@ -397,6 +402,8 @@ legend { font-weight: 650; padding: 0; margin-bottom: 8px; }
 
 <script>
 // ===== 3. FUNGSI (JAVASCRIPT) =====
+const VERSI = "2026.12.22";   // tukar setiap kali fail dikemas kini
+
 // --- Senarai yang boleh diubah ikut keperluan tadika ---
 const BIDANG = { komunikasi: "Komunikasi", kerohanian: "Kerohanian, Sikap dan Nilai", kemanusiaan: "Kemanusiaan",
   keterampilan: "Keterampilan Diri", sains: "Sains dan Teknologi", fizikal: "Fizikal dan Estetika" };
@@ -538,10 +545,11 @@ PAPAR.utama = () => {
   const b = bulanSampai(), perluBayar = b < 0 ? [] : murid.filter(p => kadar(p) && !bayaran(p, b)?.kecuali), sudah = perluBayar.filter(p => bayaran(p, b)).length;
   const pgl = ["2", "1"].find(x => murid.some(p => Object.keys(skor(p, x)).length)) || penggalKini();
   const semuaSkor = murid.flatMap(p => Object.values(skor(p, pgl))), pr = purata(semuaSkor);
-  const kad = el("div", undefined, "grid g3",
+  const tunjukTP = data.tetapan.penguasaan;   // pilihan dalam Tetapan
+  const kad = el("div", undefined, "grid " + (tunjukTP ? "g3" : "g2"),
     kadAngka("murid", "Murid", murid.length, "", `${L} lelaki, ${P} perempuan`),
     kadAngka("yuran", "Yuran " + (b < 0 ? "bulanan" : BULAN[b]), perluBayar.length ? sudah : "–", perluBayar.length ? ` / ${perluBayar.length} bayar` : "", b < 0 ? "Sesi belum bermula" : murid.some(kadar) ? `${perluBayar.length - sudah} belum bayar` : "Isi kadar yuran di Tetapan"),
-    kadAngka("penilaian", "Purata penguasaan", pr === null ? "–" : pr.toFixed(1), pr === null ? "" : " / 6", `Penggal ${pgl}`));
+    ...(tunjukTP ? [kadAngka("penilaian", "Purata penguasaan", pr === null ? "–" : pr.toFixed(1), pr === null ? "" : " / 6", `Penggal ${pgl}`)] : []));
 
   // Carta kehadiran
   const tujuh = direkod.slice(-7).map(t => [t, kiraHadir(murid, t).peratus]), lajur = el("div", undefined, "lajur"), bawah = el("div", undefined, "tarikh-lajur");
@@ -583,9 +591,12 @@ PAPAR.utama = () => {
   const akan = data.aktiviti.filter(a => a.tarikh >= hariIni() && a.tarikh.startsWith(sesi() + "-")).sort((a, c) => a.tarikh.localeCompare(c.tarikh)).slice(0, 4);
   const senaraiAkt = el("ul", undefined, "senarai-kecil", ...akan.map(a => el("li", undefined, "", el("div", undefined, "", el("strong", a.tajuk), el("div", `${tarikhCantik(a.tarikh)}, ${a.umur === "semua" ? "semua kelas" : namaKelas(a.umur)}`, "malap")))));
 
+  const kadKelas = el("div", undefined, "kad", el("h2", "Murid ikut kelas"), donat);
+  const kadAkt = el("div", undefined, "kad", el("h2", "Aktiviti akan datang"), akan.length ? senaraiAkt : el("p", "Tiada aktiviti dirancang.", "malap"));
   kotak.replaceChildren(el("div", undefined, "grid utama-grid masuk",
-    el("div", undefined, "", kad, el("div", undefined, "grid g2", cartaHadir, el("div", undefined, "kad", el("h2", `Penguasaan ikut bidang, penggal ${pgl}`), ...bidang)),
-      el("div", undefined, "grid g2", el("div", undefined, "kad", el("h2", "Murid ikut kelas"), donat), el("div", undefined, "kad", el("h2", "Aktiviti akan datang"), akan.length ? senaraiAkt : el("p", "Tiada aktiviti dirancang.", "malap")))),
+    el("div", undefined, "", kad, ...(tunjukTP
+      ? [el("div", undefined, "grid g2", cartaHadir, el("div", undefined, "kad", el("h2", `Penguasaan ikut bidang, penggal ${pgl}`), ...bidang)), el("div", undefined, "grid g2", kadKelas, kadAkt)]
+      : [el("div", undefined, "grid g2", cartaHadir, kadKelas), kadAkt])),
     el("div", undefined, "grid", panel, el("div", undefined, "kad", el("h2", "Perlu dibuat"), buat.length ? senaraiBuat : el("p", "Semua sudah selesai.", "malap")))));
 };
 
@@ -825,12 +836,12 @@ $("btnCetakLapor").onclick = () => cetak(() => [kadLaporan(pelajar.find(x => x.i
 // ===== TETAPAN DAN SALINAN =====
 const borangTet = $("borangTetapan");
 PAPAR.tetapan = () => {
-  const t = data.tetapan; isiBorang(borangTet, { nama: t.nama, alamat: t.alamat || "", telefon: t.telefon || "", cuti: t.cuti, y4: t.yuran[4] || "", y5: t.yuran[5] || "", y6: t.yuran[6] || "" });
+  const t = data.tetapan; isiBorang(borangTet, { nama: t.nama, penguasaan: !!t.penguasaan, alamat: t.alamat || "", telefon: t.telefon || "", cuti: t.cuti, y4: t.yuran[4] || "", y5: t.yuran[5] || "", y6: t.yuran[6] || "" });
   $("btnBuangContoh").hidden = !pelajar.some(p => p.contoh);
 };
 borangTet.onsubmit = e => {
   e.preventDefault(); const t = bacaBorang(borangTet);
-  data.tetapan = { logo: data.tetapan.logo, nama: t.nama || "Tadika Contoh", alamat: t.alamat, telefon: t.telefon, cuti: t.cuti, yuran: { 4: Number(t.y4), 5: Number(t.y5), 6: Number(t.y6) } };
+  data.tetapan = { logo: data.tetapan.logo, penguasaan: t.penguasaan, nama: t.nama || "Tadika Contoh", alamat: t.alamat, telefon: t.telefon, cuti: t.cuti, yuran: { 4: Number(t.y4), 5: Number(t.y5), 6: Number(t.y6) } };
   if (simpanData()) { mesej("Tetapan disimpan."); papar(); }
 };
 
@@ -1140,6 +1151,7 @@ $("btnBuangContoh").onclick = () => {
 };
 
 // ===== MULA =====
+$("versi").textContent = VERSI;
 $("menu").append(...(() => { const l = el("span", undefined, "logo"); l.id = "logoMenu"; return [l]; })(),
   ...MENU.map(([h, t]) => { const a = el("a", undefined, "", ikon(h), t); a.href = "#" + h; return a; }));
 borangAkt.domain.append(...Object.entries(BIDANG).map(([k, v]) => new Option(v, k)), new Option("Umum", "umum"));
