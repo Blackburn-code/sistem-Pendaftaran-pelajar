@@ -128,7 +128,7 @@ th { font-size: 13px; color: var(--malap); font-weight: 550; white-space: nowrap
 .status button[aria-pressed="true"] { background: var(--w); border-color: var(--w); color: #fff; }
 .bulan { min-height: 34px; min-width: 44px; padding: 2px 4px; font-size: 12.5px; box-shadow: none; border: 1px solid var(--garis); border-radius: 10px; }
 .bulan.sudah { background: #d9f0e5; border-color: #a5d6bf; color: #0b5a3f; } .bulan.belum { background: #fde4e6; border-color: #f0b4ba; color: #98182a; } .bulan.kecuali { color: var(--malap); background: #eef0f6; }
-#jadualYuran td, #jadualYuran th { padding: 8px 4px; } #jadualYuran td:first-child { padding-right: 12px; }
+#jadualYuran td, #jadualYuran th { padding: 8px 4px; } #jadualYuran td:nth-child(2) { padding-right: 12px; }
 #jadualNilai select { min-width: 74px; padding: 7px 6px; }
 
 /* Logo tadika */
@@ -460,7 +460,7 @@ const iso = d => `${d.getFullYear()}-${dua(d.getMonth() + 1)}-${dua(d.getDate())
 const hariIni = () => iso(new Date());
 const tarikhCantik = t => `${Number(t.slice(8))} ${BULAN[Number(t.slice(5, 7)) - 1]} ${t.slice(0, 4)}`;
 const namaHari = t => new Date(t + "T00:00:00").getDay();
-const rm = n => "RM " + Number(n).toFixed(2);
+const rm = n => "RM " + Number(n).toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const idBaru = () => Date.now() + "-" + Math.random().toString(36).slice(2);
 
 // --- Murid dan kelas. Umur tadika dikira ikut TAHUN lahir, bukan hari jadi ---
@@ -721,9 +721,9 @@ PAPAR.yuran = () => {
     : [el("div", undefined, "kad penuh", el("h2", "Kadar yuran belum diisi"), el("p", "Isi yuran sebulan untuk setiap umur supaya sistem boleh kira tunggakan.", "malap"), Object.assign(butang("Isi kadar yuran", "utama", () => location.hash = "tetapan"), { style: "margin-top:12px" }))]));
   cip("cipYuran", [["semua", "Semua kelas"], ...UMUR.map(u => [u, namaKelas(u)]), ["tunggak", `Ada tunggakan (${tunggak.length})`]], tapisYuran, v => tapisYuran = v);
   const papar = tapisYuran === "semua" ? murid : tapisYuran === "tunggak" ? tunggak : ikutUmur(Number(tapisYuran));
-  $("jadualYuran").replaceChildren(buatJadual(["Murid", ...BULAN.map(x => x.slice(0, 3)), "Tunggakan"], papar.map(p => {
+  $("jadualYuran").replaceChildren(buatJadual(["Bil.", "Murid", ...BULAN.map(x => x.slice(0, 3)), "Tunggakan"], papar.map((p, bil) => {
     const lewat = bulanTertunggak(p);
-    return el("tr", undefined, "", el("td", undefined, "", orang(p)), ...BULAN.map((n, i) => {
+    return el("tr", undefined, "", el("td", bil + 1), el("td", undefined, "", orang(p)), ...BULAN.map((n, i) => {
       const y = bayaran(p, i), [teks, kelas, sebut] = y?.kecuali ? ["Tiada", "kecuali", "tidak perlu bayar"] : y ? ["✓", "sudah", "sudah bayar"] : lewat.includes(i) ? ["Belum", "belum", "belum bayar"] : ["+", "", "rekod bayaran"];
       return el("td", undefined, "", butang(teks, "bulan " + kelas, () => bukaYuran(p, i), `${p.nama}, ${n}: ${sebut}`));
     }), el("td", lewat.length ? rm(lewat.length * kadar(p)) : "–", "no"));
@@ -783,9 +783,9 @@ borangAkt.onsubmit = e => {
 function rekodNilai(p, penggal) { const s = (data.nilai[kunciNilai(penggal)] ||= {}), r = (s[p.id] ||= {}); r.skor ||= {}; return r; }
 PAPAR.penilaian = () => {
   cipKelas("cipNilai"); const g = $("penggal").value;
-  $("jadualNilai").replaceChildren(buatJadual(["Murid", ...Object.values(BIDANG).map(x => x.split(/[ ,]/)[0]), "Purata", "Laporan"], ikutUmur(kelasPilih).map(p => {
+  $("jadualNilai").replaceChildren(buatJadual(["Bil.", "Murid", ...Object.values(BIDANG).map(x => x.split(/[ ,]/)[0]), "Purata", "Laporan"], ikutUmur(kelasPilih).map((p, bil) => {
     const tdPurata = el("td", undefined, "no"), kira = () => { const v = purata(Object.values(skor(p, g))); tdPurata.textContent = v === null ? "–" : v.toFixed(1); }; kira();
-    return el("tr", undefined, "", el("td", undefined, "", orang(p)), ...Object.keys(BIDANG).map(m => {
+    return el("tr", undefined, "", el("td", bil + 1), el("td", undefined, "", orang(p)), ...Object.keys(BIDANG).map(m => {
       const s = el("select"); s.setAttribute("aria-label", `${p.nama}, ${BIDANG[m]}`); s.add(new Option("–", "")); for (let i = 1; i <= 6; i++) s.add(new Option("TP" + i, i)); s.value = skor(p, g)[m] || "";
       s.onchange = () => { const r = rekodNilai(p, g).skor; if (s.value) r[m] = Number(s.value); else delete r[m]; if (simpanData()) kira(); };
       return el("td", undefined, "", s);
