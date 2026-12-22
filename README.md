@@ -8,6 +8,9 @@ Sistem ringkas untuk mendaftar pelajar tadika 4, 5 dan 6 tahun. Tidak perlu inte
 3. Tekan **Daftar pelajar**.
 4. Tekan **Simpan salinan** selepas mendaftar, dan simpan fail itu dalam pendrive.
 
+## Cetak
+Pilih umur (atau semua), kemudian tekan **Cetak senarai**. Nama disusun ikut abjad. Untuk simpan sebagai PDF, pilih **Save as PDF** pada bahagian pencetak.
+
 ## Penting
 - Data disimpan dalam browser. Guna komputer, akaun dan browser yang sama setiap kali.
 - Data hilang jika data browser dikosongkan. Guna **Pulihkan salinan** untuk mendapatkannya semula.

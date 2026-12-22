@@ -69,6 +69,21 @@
     fieldset { grid-template-columns: 1fr; }
     .umur { gap: 8px; } .umur button { padding: 10px; }
   }
+
+  /* Rupa atas kertas: hanya senarai cetakan keluar, butang dan kad disembunyikan */
+  #cetak { display: none; }
+  @page { size: A4 landscape; margin: 12mm; }
+  @media print {
+    body { background: #fff; color: #000; font-size: 11pt; }
+    .bekas, dialog { display: none; }
+    #cetak { display: block; }
+    #cetak h1 { font-size: 18pt; }
+    #cetak p { margin: 4px 0 12px; }
+    #cetak table { min-width: 0; }
+    #cetak th, #cetak td { border: 1px solid #555; padding: 5px 7px; color: #000; font-size: 10pt; overflow-wrap: anywhere; }
+    #cetak thead { display: table-header-group; }
+    #cetak tr { break-inside: avoid; }
+  }
 </style>
 </head>
 <body>
@@ -77,7 +92,7 @@
   <header>
     <div>
       <!-- Tukar nama tadika di sini -->
-      <h1>Tadika Contoh</h1>
+      <h1 id="namaTadika">Tadika Contoh</h1>
       <p class="malap">Pendaftaran pelajar 4, 5 dan 6 tahun</p>
     </div>
     <div class="butang">
@@ -98,6 +113,7 @@
       <option value="6">6 tahun</option>
       <option value="semua">Semua rekod</option>
     </select>
+    <button id="btnCetak">Cetak senarai</button>
   </div>
   <p id="mesej" role="status"></p>
   <div class="jadual" id="senarai"></div>
@@ -115,6 +131,8 @@
     </div>
   </section>
 </div>
+
+<div id="cetak"></div>
 
 <dialog id="dialog" aria-labelledby="tajukBorang">
   <form id="borang" novalidate>
@@ -184,7 +202,7 @@ function pelajarDitapis() {
     const u = kiraUmur(p);
     const ikutUmur = tapis === "semua" || (tapis === "aktif" ? umurSah(u) : u === Number(tapis));
     return ikutUmur && [p.nama, p.mykid, p.telefon].join(" ").toLowerCase().includes(kata);
-  }).sort((a, b) => a.nama.localeCompare(b.nama, "ms"));
+  }).sort((a, b) => a.nama.localeCompare(b.nama, "ms", { sensitivity: "base" }));
 }
 
 function papar() {
@@ -354,6 +372,26 @@ $("btnExcel").onclick = () => {
   const isi = [[...Object.values(lajur), "Umur", "Yuran daftar"], ...baris].map(b => b.map(sel).join(",")).join("\r\n");
   muatTurun(`pelajar-${$("sesi").value}.csv`, "\ufeff" + isi, "text/csv");
   mesej("Senarai yang dipaparkan telah dimuat turun.");
+};
+
+// --- Cetak: senarai yang sedang dipaparkan, ikut abjad dan bernombor ---
+function sediaCetak() {
+  const data = pelajarDitapis(), jadual = el("table"), thead = el("thead"), tbody = el("tbody"), kepala = el("tr");
+  ["Bil.", "Nama", "MyKid", "Umur", "Jantina", "Penjaga", "Telefon", "Alahan/penyakit"].forEach(t => kepala.append(el("th", t)));
+  data.forEach((p, i) => {
+    const tr = el("tr");
+    [i + 1, p.nama, p.mykid, kiraUmur(p), p.jantina, p.penjaga, p.telefon, p.alahan].forEach(t => tr.append(el("td", t)));
+    tbody.append(tr);
+  });
+  thead.append(kepala); jadual.append(thead, tbody);
+  const cari = $("cari").value.trim();
+  const tajuk = `Senarai pelajar sesi ${$("sesi").value}, ${$("tapis").selectedOptions[0].text}` + (cari ? `, carian "${cari}"` : "");
+  $("cetak").replaceChildren(el("h1", $("namaTadika").textContent), el("p", `${tajuk}. Jumlah: ${data.length} pelajar.`), jadual);
+}
+window.addEventListener("beforeprint", sediaCetak);  // Ctrl+P juga berfungsi
+$("btnCetak").onclick = () => {
+  if (!pelajarDitapis().length) { mesej("Tiada pelajar untuk dicetak."); return; }
+  window.print();
 };
 
 // --- Data contoh (rekaan) ---
