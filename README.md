@@ -19,7 +19,7 @@ Sistem untuk tadika dengan murid 4, 5 dan 6 tahun. Satu fail sahaja, tanpa inter
 | Aktiviti | Jadual aktiviti pembelajaran |
 | Penilaian | Tahap penguasaan TP1 hingga TP6 bagi 6 bidang, dua penggal |
 | Laporan | Kad laporan setiap murid untuk dicetak |
-| Tetapan | Maklumat tadika, simpan dan pulihkan salinan, muat turun untuk Excel |
+| Tetapan | Maklumat dan logo tadika, simpan dan pulihkan salinan, muat turun untuk Excel |
 
 ## Penting
 - Data disimpan dalam browser. Guna komputer, akaun dan browser yang sama setiap kali.

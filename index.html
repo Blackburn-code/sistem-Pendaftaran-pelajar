@@ -33,6 +33,7 @@ h2 { font-size: 17px; font-weight: 620; letter-spacing: -.015em; }
   display: flex; flex-direction: column; gap: 2px; overflow-y: auto; scrollbar-width: none; }
 .rel svg { width: 21px; height: 21px; }
 .rel .logo { color: #fff; display: grid; place-items: center; padding: 6px 0 12px; }
+.rel .logo img { width: 56px; height: 56px; object-fit: contain; background: #fff; border-radius: 16px; padding: 4px; }
 .rel .logo svg { width: 30px; height: 30px; }
 .rel a { color: #c3cbf0; text-decoration: none; font-size: 12px; font-weight: 500; display: grid; justify-items: center; gap: 3px; padding: 8px 2px; border-radius: 18px; }
 .rel a:hover { color: #fff; background: rgb(255 255 255 / .08); }
@@ -129,6 +130,13 @@ th { font-size: 13px; color: var(--malap); font-weight: 550; white-space: nowrap
 .bulan.sudah { background: #d9f0e5; border-color: #a5d6bf; color: #0b5a3f; } .bulan.belum { background: #fde4e6; border-color: #f0b4ba; color: #98182a; } .bulan.kecuali { color: var(--malap); background: #eef0f6; }
 #jadualYuran td, #jadualYuran th { padding: 8px 4px; } #jadualYuran td:first-child { padding-right: 12px; }
 #jadualNilai select { min-width: 74px; padding: 7px 6px; }
+
+/* Logo tadika */
+.kotak-logo { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin-bottom: 20px; }
+.kotak-logo > div:first-child { width: 88px; height: 88px; border-radius: 20px; background: #fff; border: 1px solid var(--garis); display: grid; place-items: center; color: var(--utama); }
+.kotak-logo img { width: 72px; height: 72px; object-fit: contain; } .kotak-logo > div:first-child svg { width: 40px; height: 40px; }
+.kotak-logo .butang { margin-top: 8px; }
+.kepala-cetak { display: flex; align-items: center; gap: 14px; } .kepala-cetak img { width: 60px; height: 60px; object-fit: contain; }
 
 /* Kad laporan */
 .lapor { background: #fff; color: #000; max-width: 780px; margin: 0 auto; padding: 36px; border-radius: 6px; box-shadow: var(--bayang); }
@@ -271,6 +279,9 @@ legend { font-weight: 650; padding: 0; margin-bottom: 8px; }
       <div class="grid g2">
         <form class="kad" id="borangTetapan">
           <h2>Maklumat tadika</h2>
+          <div class="kotak-logo"><div id="paparLogo"></div><div><strong>Logo tadika</strong><p class="malap">Keluar pada menu, senarai, resit dan kad laporan.</p>
+            <div class="butang"><button type="button" class="kecil" id="btnLogo">Pilih gambar</button><button type="button" class="kecil bahaya" id="btnBuangLogo">Buang logo</button></div></div>
+            <input type="file" id="failLogo" accept="image/*" hidden></div>
           <fieldset>
             <label class="penuh">Nama tadika<input name="nama" autocomplete="off"></label>
             <label class="penuh">Cuti hujung minggu<select name="cuti"><option value="6,0">Sabtu dan Ahad</option><option value="5,6">Jumaat dan Sabtu</option></select></label>
@@ -466,7 +477,7 @@ function papar() {
   document.querySelectorAll(".paparan").forEach(v => v.hidden = v.id !== "v-" + halaman);
   document.querySelectorAll("#menu a[href]").forEach(a => a.hash === "#" + halaman ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   $("namaTadika").textContent = data.tetapan.nama;
-  paparSalinan();
+  paparSalinan(); paparLogo();
   PAPAR[halaman]();
 }
 function ikutAlamat() { const h = location.hash.slice(1); halaman = PAPAR[h] ? h : "utama"; papar(); scrollTo(0, 0); }
@@ -580,10 +591,10 @@ PAPAR.murid = () => {
   const senarai = pelajarDitapis();
   $("ringkasMurid").textContent = `${senarai.length} murid dipaparkan, ikut abjad.`;
   cip("cipMurid", TAPIS().map(([v, t]) => [v, `${t} (${pelajar.filter(p => padanTapis(p, v)).length})`]), tapis, v => tapis = v);
-  $("senarai").replaceChildren(buatJadual(["Murid", "Kelas", "Penjaga", "Yuran daftar", "Tindakan"], senarai.map(barisPelajar), "lebar",
+  $("senarai").replaceChildren(buatJadual(["Bil.", "Murid", "Kelas", "Penjaga", "Yuran daftar", "Tindakan"], senarai.map((p, i) => barisPelajar(p, i + 1)), "lebar",
     pelajar.length ? "Tiada murid yang sepadan untuk sesi ini." : "Belum ada murid. Tekan Daftar murid atau Tampal dari Excel."));
 };
-function barisPelajar(p) {
+function barisPelajar(p, bil) {
   const bawah = [el("div", p.mykid || "Tiada MyKid", "malap")], kurang = belumIsi(p);
   if (p.alahan) bawah.push(el("div", "Alahan/penyakit: " + p.alahan, "alahan"));
   if (kurang.length) bawah.push(el("div", "Belum diisi: " + kurang.join(", "), "kurang"));
@@ -591,7 +602,7 @@ function barisPelajar(p) {
     if (!confirm(`Padam ${p.nama} bersama rekod kehadiran, yuran dan penilaiannya? Tindakan ini tidak boleh dibatalkan. Jika murid keluar, lebih baik tanda Berhenti dalam Edit.`)) return;
     buangMurid([p.id], "Rekod dipadam.");
   };
-  return el("tr", undefined, "", el("td", undefined, "", orang(p, bawah)), el("td", undefined, "", p.berhenti ? el("span", "Berhenti", "tanda") : tandaKelas(kiraUmur(p))),
+  return el("tr", undefined, "", el("td", bil), el("td", undefined, "", orang(p, bawah)), el("td", undefined, "", p.berhenti ? el("span", "Berhenti", "tanda") : tandaKelas(kiraUmur(p))),
     el("td", undefined, "", el("div", p.penjaga ? `${p.penjaga} (${p.hubungan})` : ""), el("div", p.telefon, "malap")), el("td", p.bayar ? "Sudah bayar" : "Belum bayar"),
     el("td", undefined, "", el("div", undefined, "butang", butang("Edit", "kecil", () => bukaBorang(p), "Edit " + p.nama), butang("Padam", "kecil bahaya", padam, "Padam " + p.nama))));
 }
@@ -662,7 +673,7 @@ PAPAR.kehadiran = () => {
   if (!medan.value.startsWith(sesi() + "-")) medan.value = hariIni().startsWith(sesi() + "-") ? hariIni() : sesi() < new Date().getFullYear() ? medan.max : medan.min;
   const t = medan.value, murid = ikutUmur(kelasPilih);
   $("btnSemuaHadir").disabled = !murid.length;
-  $("isiHadir").replaceChildren(buatJadual(["Murid", "Status"], murid.map(p => {
+  $("isiHadir").replaceChildren(buatJadual(["Bil.", "Murid", "Status"], murid.map((p, i) => {
     const kumpulan = el("div", undefined, "status"); kumpulan.setAttribute("role", "group"); kumpulan.setAttribute("aria-label", p.nama);
     for (const s in STATUS) {
       const b = warna(butang(STATUS[s][0], "", () => {
@@ -672,7 +683,7 @@ PAPAR.kehadiran = () => {
       }), `var(${STATUS[s][1]})`);
       b.dataset.s = s; b.setAttribute("aria-pressed", data.hadir[t]?.[p.id] === s); kumpulan.append(b);
     }
-    return el("tr", undefined, "", el("td", undefined, "", orang(p)), el("td", undefined, "", kumpulan));
+    return el("tr", undefined, "", el("td", i + 1), el("td", undefined, "", orang(p)), el("td", undefined, "", kumpulan));
   })));
   ringkasHadir();
 };
@@ -725,7 +736,7 @@ $("btnBatalBayar").onclick = () => confirm("Padam rekod bayaran bulan ini?") && 
 $("btnResit").onclick = () => {
   const { p, b } = yuranEdit, y = bayaran(p, b);
   $("dialogYuran").close();
-  cetak(() => [el("section", undefined, "lapor", el("h1", data.tetapan.nama), el("div", undefined, "garis"), el("h2", `Resit bayaran no. ${String(y.no).padStart(4, "0")}`),
+  cetak(() => [el("section", undefined, "lapor", kepalaCetak(), el("div", undefined, "garis"), el("h2", `Resit bayaran no. ${String(y.no).padStart(4, "0")}`),
     butiran([["Tarikh", tarikhCantik(y.tarikh)], ["Cara bayar", y.cara], ["Nama murid", p.nama], ["Kelas", namaKelas(kiraUmur(p))], ["Bayaran", `Yuran ${BULAN[b]} ${sesi()}`], ["Jumlah", rm(y.jumlah)]]),
     el("div", undefined, "tt", el("div", "Tandatangan penerima")))]);
 };
@@ -789,7 +800,7 @@ function kadLaporan(p) {
   const hari = Object.keys(data.hadir).filter(t => t.startsWith(sesi() + "-") && (Number(t.slice(5, 7)) <= 6) === (g === "1")), k = kiraHadir([p], hari);
   const baris = Object.entries(BIDANG).map(([m, n]) => el("tr", undefined, "", el("td", n), el("td", s[m] ? "TP" + s[m] : "–"), el("td", s[m] ? TP[s[m]] : "Belum dinilai")));
   if (pr !== null) baris.push(el("tr", undefined, "", el("td", undefined, "", el("b", "Purata")), el("td", undefined, "", el("b", pr.toFixed(1))), el("td", "")));
-  return el("section", undefined, "lapor", el("h1", data.tetapan.nama), el("div", undefined, "garis"), el("h2", `Laporan perkembangan murid, penggal ${g}, ${sesi()}`),
+  return el("section", undefined, "lapor", kepalaCetak(), el("div", undefined, "garis"), el("h2", `Laporan perkembangan murid, penggal ${g}, ${sesi()}`),
     butiran([["Nama", p.nama], ["Kelas", namaKelas(u)], ["No. MyKid", p.mykid || "–"], ["Guru", data.kelas[u].guru || "–"], ["Jantina", p.jantina || "–"], ["Umur", u + " tahun"]]),
     el("h2", "Pencapaian"), buatJadual(["Bidang", "TP", "Tafsiran"], baris), el("h2", "Kehadiran"),
     buatJadual(["Hari direkod", "Hadir", "Tidak hadir", "Sakit", "Cuti", "Peratus"], [el("tr", undefined, "", ...[k.jumlah, k.H, k.T, k.S, k.C, k.peratus === null ? "–" : k.peratus + "%"].map(x => el("td", x)))]),
@@ -808,9 +819,35 @@ PAPAR.tetapan = () => {
 };
 borangTet.onsubmit = e => {
   e.preventDefault(); const t = bacaBorang(borangTet);
-  data.tetapan = { nama: t.nama || "Tadika Contoh", cuti: t.cuti, yuran: { 4: Number(t.y4), 5: Number(t.y5), 6: Number(t.y6) } };
+  data.tetapan = { logo: data.tetapan.logo, nama: t.nama || "Tadika Contoh", cuti: t.cuti, yuran: { 4: Number(t.y4), 5: Number(t.y5), 6: Number(t.y6) } };
   if (simpanData()) { mesej("Tetapan disimpan."); papar(); }
 };
+
+// --- Logo: gambar dikecilkan supaya jimat ruang, kemudian disimpan bersama data (dan ikut dalam salinan) ---
+const LOGO_ASAL = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 15 16 5l12 10M8 13v13h16V13"/><path d="M16 21.500c-3-1.900-3.800-3.200-3.800-4.500a1.900 1.900 0 0 1 3.800-.6 1.900 1.900 0 0 1 3.800.6c0 1.300-.8 2.600-3.800 4.500z"/></svg>';
+const logoSah = () => /^data:image\/png;base64,/.test(data.tetapan.logo || "");
+function gambarLogo() { const g = el("img"); g.src = data.tetapan.logo; g.alt = ""; return g; }
+function paparLogo() {
+  for (const kotak of [$("logoMenu"), $("paparLogo")]) if (logoSah()) kotak.replaceChildren(gambarLogo()); else kotak.innerHTML = LOGO_ASAL;
+  $("btnLogo").textContent = logoSah() ? "Tukar gambar" : "Pilih gambar"; $("btnBuangLogo").hidden = !logoSah();
+}
+function kepalaCetak() { return el("div", undefined, "kepala-cetak", ...(logoSah() ? [gambarLogo()] : []), el("h1", data.tetapan.nama)); }
+$("btnLogo").onclick = () => $("failLogo").click();
+$("failLogo").onchange = async e => {
+  const fail = e.target.files[0]; e.target.value = ""; if (!fail) return;
+  const g = new Image(), alamat = URL.createObjectURL(fail);
+  try {
+    g.src = alamat; await g.decode();
+    const l = g.naturalWidth || 320, t = g.naturalHeight || 320, skala = Math.min(1, 320 / Math.max(l, t)), k = el("canvas");
+    k.width = Math.max(1, Math.round(l * skala)); k.height = Math.max(1, Math.round(t * skala));
+    k.getContext("2d").drawImage(g, 0, 0, k.width, k.height);
+    data.tetapan.logo = k.toDataURL("image/png");
+    if (simpanData()) { paparLogo(); mesej("Logo disimpan."); }
+  } catch { alert("Gambar ini tidak dapat dibuka. Cuba fail PNG atau JPG."); }
+  URL.revokeObjectURL(alamat);
+};
+$("btnBuangLogo").onclick = () => { if (!confirm("Buang logo tadika?")) return; delete data.tetapan.logo; if (simpanData()) { paparLogo(); mesej("Logo dibuang."); } };
+
 const perluSalin = () => pelajar.some(p => !p.contoh) && (localStorage.getItem(KUNCI_UBAH) || "9") > (localStorage.getItem(KUNCI_BACKUP) || "");
 function paparSalinan() {
   const akhir = localStorage.getItem(KUNCI_BACKUP); $("btnSalinAtas").hidden = !perluSalin();
@@ -852,7 +889,7 @@ window.addEventListener("afterprint", () => isiCetak = null);
 function cetakSenarai() {
   const senarai = pelajarDitapis(), cari = $("cari").value.trim();
   const tajuk = `Senarai murid sesi ${sesi()}, ${TAPIS().find(t => String(t[0]) === String(tapis))[1]}` + (cari ? `, carian "${cari}"` : "");
-  return [el("h1", data.tetapan.nama), el("p", `${tajuk}. Jumlah: ${senarai.length} murid.`),
+  return [kepalaCetak(), el("p", `${tajuk}. Jumlah: ${senarai.length} murid.`),
     buatJadual(["Bil.", "Nama", "MyKid", "Umur", "Jantina", "Penjaga", "Telefon", "Alahan/penyakit"], senarai.map((p, i) => el("tr", undefined, "", ...[i + 1, p.nama, p.mykid, kiraUmur(p), p.jantina, p.penjaga, p.telefon, p.alahan].map(t => el("td", t)))))];
 }
 $("btnCetak").onclick = () => pelajarDitapis().length ? cetak(cetakSenarai) : mesej("Tiada murid untuk dicetak.");
@@ -868,7 +905,7 @@ function helaianHadir(u) {
   }
   const murid = ikutUmur(u), kepala = el("tr", undefined, "", el("th", "Bil.", "bil"), el("th", "Nama", "nama"), ...hari.map(d => el("th", undefined, d.kelas, el("div", HARI[d.h]), el("div", d.t))), el("th", "Hadir", "jum minggu"));
   const baris = murid.map((p, i) => { const k = kiraHadir([p], hari.map(d => d.iso)); return el("tr", undefined, "", el("td", i + 1), el("td", p.nama, "nama"), ...hari.map(d => el("td", isi ? STATUS[data.hadir[d.iso]?.[p.id]]?.[2] : "", d.kelas)), el("td", isi && k.jumlah ? k.H : "", "minggu")); });
-  return el("section", undefined, "", el("h1", data.tetapan.nama), el("p", `Kehadiran ${BULAN[bulan]} ${tahun}, ${namaKelas(u)}. Jumlah: ${murid.length} murid. Guru: ${data.kelas[u].guru || "______________________"}`),
+  return el("section", undefined, "", kepalaCetak(), el("p", `Kehadiran ${BULAN[bulan]} ${tahun}, ${namaKelas(u)}. Jumlah: ${murid.length} murid. Guru: ${data.kelas[u].guru || "______________________"}`),
     el("table", undefined, "hadir", el("thead", undefined, "", kepala), el("tbody", undefined, "", ...baris)), el("p", "Tanda: / hadir, X tidak hadir, S sakit, C cuti"));
 }
 $("btnHadir").onclick = () => {
@@ -1087,7 +1124,7 @@ $("btnBuangContoh").onclick = () => {
 };
 
 // ===== MULA =====
-$("menu").append(...(() => { const l = el("span", undefined, "logo"); l.innerHTML = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 15 16 5l12 10M8 13v13h16V13"/><path d="M16 21.500c-3-1.900-3.800-3.200-3.800-4.500a1.900 1.900 0 0 1 3.800-.6 1.900 1.900 0 0 1 3.800.6c0 1.300-.8 2.600-3.800 4.500z"/></svg>'; return [l]; })(),
+$("menu").append(...(() => { const l = el("span", undefined, "logo"); l.id = "logoMenu"; return [l]; })(),
   ...MENU.map(([h, t]) => { const a = el("a", undefined, "", ikon(h), t); a.href = "#" + h; return a; }));
 borangAkt.domain.append(...Object.entries(BIDANG).map(([k, v]) => new Option(v, k)), new Option("Umum", "umum"));
 // Sesi: tahun ini, atau tahun depan mulai Disember. Pilihan anda diingat sepanjang tahun
