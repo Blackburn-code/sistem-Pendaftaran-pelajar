@@ -136,7 +136,7 @@ th { font-size: 13px; color: var(--malap); font-weight: 550; white-space: nowrap
 .kotak-logo > div:first-child { width: 88px; height: 88px; border-radius: 20px; background: #fff; border: 1px solid var(--garis); display: grid; place-items: center; color: var(--utama); }
 .kotak-logo img { width: 72px; height: 72px; object-fit: contain; } .kotak-logo > div:first-child svg { width: 40px; height: 40px; }
 .kotak-logo .butang { margin-top: 8px; }
-.kepala-cetak { display: flex; align-items: center; gap: 14px; } .kepala-cetak img { width: 60px; height: 60px; object-fit: contain; }
+.kepala-cetak { display: flex; align-items: center; gap: 14px; } .kepala-cetak p { font-size: 13px; color: #333; white-space: pre-line; } .kepala-cetak img { width: 60px; height: 60px; object-fit: contain; }
 
 /* Kad laporan */
 .lapor { background: #fff; color: #000; max-width: 780px; margin: 0 auto; padding: 36px; border-radius: 6px; box-shadow: var(--bayang); }
@@ -192,6 +192,14 @@ legend { font-weight: 650; padding: 0; margin-bottom: 8px; }
   #cetak .hadir .bil { width: 9mm; } #cetak .hadir .jum { width: 14mm; }
   #cetak .hadir .nama { width: 62mm; text-align: left; padding-left: 6px; }
   #cetak .hadir td { height: 8mm; } #cetak .minggu { border-left: 2.5px solid #000 !important; }
+  /* Dua resit dalam satu helaian: setiap satu separuh A4, garis putus di tengah untuk dipotong */
+  .resit { height: 134.5mm; display: flex; flex-direction: column; overflow: hidden; }
+  .resit + .resit { border-top: 1.5px dashed #555; padding-top: 9mm; height: 134mm; }
+  .resit .salinan { margin-left: auto; font-size: 10pt; border: 1px solid #555; border-radius: 99px; padding: 3px 12px; white-space: nowrap; }
+  .resit h2 { margin: 0 0 10px; }
+  .resit .jumlah { display: flex; justify-content: space-between; align-items: center; border: 2px solid #000; border-radius: 8px; padding: 8px 16px; margin-top: 16px; font-weight: 600; }
+  .resit .jumlah b { font-size: 24pt; letter-spacing: -.02em; }
+  .resit .tt { margin-top: auto; padding-bottom: 7mm; }
   #cetak .lapor { page: potret; box-shadow: none; max-width: none; padding: 0; }
 }
 </style>
@@ -284,6 +292,8 @@ legend { font-weight: 650; padding: 0; margin-bottom: 8px; }
             <input type="file" id="failLogo" accept="image/*" hidden></div>
           <fieldset>
             <label class="penuh">Nama tadika<input name="nama" autocomplete="off"></label>
+            <label class="penuh">Alamat tadika<textarea name="alamat" rows="2" placeholder="Keluar pada resit dan kad laporan"></textarea></label>
+            <label class="penuh">Telefon tadika<input name="telefon" type="tel" autocomplete="off"></label>
             <label class="penuh">Cuti hujung minggu<select name="cuti"><option value="6,0">Sabtu dan Ahad</option><option value="5,6">Jumaat dan Sabtu</option></select></label>
             <label>Yuran sebulan 4 tahun (RM)<input name="y4" type="number" min="0" step="0.01"></label>
             <label>Yuran sebulan 5 tahun (RM)<input name="y5" type="number" min="0" step="0.01"></label>
@@ -736,9 +746,10 @@ $("btnBatalBayar").onclick = () => confirm("Padam rekod bayaran bulan ini?") && 
 $("btnResit").onclick = () => {
   const { p, b } = yuranEdit, y = bayaran(p, b);
   $("dialogYuran").close();
-  cetak(() => [el("section", undefined, "lapor", kepalaCetak(), el("div", undefined, "garis"), el("h2", `Resit bayaran no. ${String(y.no).padStart(4, "0")}`),
-    butiran([["Tarikh", tarikhCantik(y.tarikh)], ["Cara bayar", y.cara], ["Nama murid", p.nama], ["Kelas", namaKelas(kiraUmur(p))], ["Bayaran", `Yuran ${BULAN[b]} ${sesi()}`], ["Jumlah", rm(y.jumlah)]]),
-    el("div", undefined, "tt", el("div", "Tandatangan penerima")))]);
+  const resit = salinan => el("div", undefined, "resit", kepalaCetak(true, el("span", salinan, "salinan")), el("div", undefined, "garis"), el("h2", `Resit bayaran no. ${String(y.no).padStart(4, "0")}`),
+    butiran([["Nama murid", p.nama], ["Tarikh", tarikhCantik(y.tarikh)], ["Kelas", namaKelas(kiraUmur(p))], ["Cara bayar", y.cara], ["Diterima daripada", p.penjaga || "–"], ["Bayaran", `Yuran ${BULAN[b]} ${sesi()}`]]),
+    el("div", undefined, "jumlah", el("span", "Jumlah dibayar"), el("b", rm(y.jumlah))), el("div", undefined, "tt", el("div", "Tandatangan penerima")));
+  cetak(() => [el("section", undefined, "lapor", resit("Salinan ibu bapa"), resit("Salinan tadika"))]);
 };
 function butiran(senarai) { const d = el("dl"); senarai.forEach(([a, b]) => d.append(el("dt", a), el("dd", b))); return d; }
 
@@ -800,11 +811,11 @@ function kadLaporan(p) {
   const hari = Object.keys(data.hadir).filter(t => t.startsWith(sesi() + "-") && (Number(t.slice(5, 7)) <= 6) === (g === "1")), k = kiraHadir([p], hari);
   const baris = Object.entries(BIDANG).map(([m, n]) => el("tr", undefined, "", el("td", n), el("td", s[m] ? "TP" + s[m] : "–"), el("td", s[m] ? TP[s[m]] : "Belum dinilai")));
   if (pr !== null) baris.push(el("tr", undefined, "", el("td", undefined, "", el("b", "Purata")), el("td", undefined, "", el("b", pr.toFixed(1))), el("td", "")));
-  return el("section", undefined, "lapor", kepalaCetak(), el("div", undefined, "garis"), el("h2", `Laporan perkembangan murid, penggal ${g}, ${sesi()}`),
+  return el("section", undefined, "lapor", kepalaCetak(true), el("div", undefined, "garis"), el("h2", `Laporan perkembangan murid, penggal ${g}, ${sesi()}`),
     butiran([["Nama", p.nama], ["Kelas", namaKelas(u)], ["No. MyKid", p.mykid || "–"], ["Guru", data.kelas[u].guru || "–"], ["Jantina", p.jantina || "–"], ["Umur", u + " tahun"]]),
     el("h2", "Pencapaian"), buatJadual(["Bidang", "TP", "Tafsiran"], baris), el("h2", "Kehadiran"),
     buatJadual(["Hari direkod", "Hadir", "Tidak hadir", "Sakit", "Cuti", "Peratus"], [el("tr", undefined, "", ...[k.jumlah, k.H, k.T, k.S, k.C, k.peratus === null ? "–" : k.peratus + "%"].map(x => el("td", x)))]),
-    el("h2", "Catatan guru"), el("div", data.nilai[kunciNilai(g)]?.[p.id]?.catatan || "", "catatan"), el("div", undefined, "tt", el("div", "Guru kelas"), el("div", "Pengetua"), el("div", "Ibu bapa atau penjaga")));
+    el("h2", "Catatan guru"), el("div", data.nilai[kunciNilai(g)]?.[p.id]?.catatan || "", "catatan"), el("div", undefined, "tt", el("div", "Guru kelas"), el("div", "Ketua guru"), el("div", "Ibu bapa atau penjaga")));
 }
 $("muridLapor").onchange = e => { muridLapor = e.target.value; papar(); };
 $("penggalLapor").onchange = () => papar();
@@ -814,12 +825,12 @@ $("btnCetakLapor").onclick = () => cetak(() => [kadLaporan(pelajar.find(x => x.i
 // ===== TETAPAN DAN SALINAN =====
 const borangTet = $("borangTetapan");
 PAPAR.tetapan = () => {
-  const t = data.tetapan; isiBorang(borangTet, { nama: t.nama, cuti: t.cuti, y4: t.yuran[4] || "", y5: t.yuran[5] || "", y6: t.yuran[6] || "" });
+  const t = data.tetapan; isiBorang(borangTet, { nama: t.nama, alamat: t.alamat || "", telefon: t.telefon || "", cuti: t.cuti, y4: t.yuran[4] || "", y5: t.yuran[5] || "", y6: t.yuran[6] || "" });
   $("btnBuangContoh").hidden = !pelajar.some(p => p.contoh);
 };
 borangTet.onsubmit = e => {
   e.preventDefault(); const t = bacaBorang(borangTet);
-  data.tetapan = { logo: data.tetapan.logo, nama: t.nama || "Tadika Contoh", cuti: t.cuti, yuran: { 4: Number(t.y4), 5: Number(t.y5), 6: Number(t.y6) } };
+  data.tetapan = { logo: data.tetapan.logo, nama: t.nama || "Tadika Contoh", alamat: t.alamat, telefon: t.telefon, cuti: t.cuti, yuran: { 4: Number(t.y4), 5: Number(t.y5), 6: Number(t.y6) } };
   if (simpanData()) { mesej("Tetapan disimpan."); papar(); }
 };
 
@@ -831,7 +842,10 @@ function paparLogo() {
   for (const kotak of [$("logoMenu"), $("paparLogo")]) if (logoSah()) kotak.replaceChildren(gambarLogo()); else kotak.innerHTML = LOGO_ASAL;
   $("btnLogo").textContent = logoSah() ? "Tukar gambar" : "Pilih gambar"; $("btnBuangLogo").hidden = !logoSah();
 }
-function kepalaCetak() { return el("div", undefined, "kepala-cetak", ...(logoSah() ? [gambarLogo()] : []), el("h1", data.tetapan.nama)); }
+function kepalaCetak(penuh, ...kanan) {   // penuh = tunjuk alamat dan telefon sekali
+  const t = data.tetapan, hubungi = [t.alamat, t.telefon && "Tel: " + t.telefon].filter(Boolean).join("\n");
+  return el("div", undefined, "kepala-cetak", ...(logoSah() ? [gambarLogo()] : []), el("div", undefined, "", el("h1", t.nama), ...(penuh && hubungi ? [el("p", hubungi)] : [])), ...kanan);
+}
 $("btnLogo").onclick = () => $("failLogo").click();
 $("failLogo").onchange = async e => {
   const fail = e.target.files[0]; e.target.value = ""; if (!fail) return;

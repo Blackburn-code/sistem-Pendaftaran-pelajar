@@ -15,11 +15,11 @@ Sistem untuk tadika dengan murid 4, 5 dan 6 tahun. Satu fail sahaja, tanpa inter
 | Murid | Daftar, edit, cari, tanda berhenti, tampal dari Excel dan cetak senarai ikut abjad |
 | Kelas | Nama kelas dan guru. Murid masuk kelas ikut tahun lahir |
 | Kehadiran | Tanda harian, ringkasan bulanan dan cetak helaian dengan kotak tarikh |
-| Yuran | Rekod bayaran bulanan, tunggakan dan resit |
+| Yuran | Rekod bayaran bulanan, tunggakan dan resit (dua salinan dalam satu helaian A4) |
 | Aktiviti | Jadual aktiviti pembelajaran |
 | Penilaian | Tahap penguasaan TP1 hingga TP6 bagi 6 bidang, dua penggal |
 | Laporan | Kad laporan setiap murid untuk dicetak |
-| Tetapan | Maklumat dan logo tadika, simpan dan pulihkan salinan, muat turun untuk Excel |
+| Tetapan | Nama, logo, alamat dan telefon tadika, simpan dan pulihkan salinan, muat turun untuk Excel |
 
 ## Penting
 - Data disimpan dalam browser. Guna komputer, akaun dan browser yang sama setiap kali.
