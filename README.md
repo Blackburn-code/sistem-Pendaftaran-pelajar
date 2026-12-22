@@ -11,6 +11,8 @@ Sistem ringkas untuk mendaftar pelajar tadika 4, 5 dan 6 tahun. Tidak perlu inte
 ## Cetak
 Pilih umur (atau semua), kemudian tekan **Cetak senarai**. Nama disusun ikut abjad. Untuk simpan sebagai PDF, pilih **Save as PDF** pada bahagian pencetak.
 
+Untuk kehadiran, tekan **Cetak kehadiran**, kemudian pilih bulan, umur dan cuti hujung minggu. Helaian ini ditanda dengan pen. Cuti umum tidak ditolak secara automatik.
+
 ## Penting
 - Data disimpan dalam browser. Guna komputer, akaun dan browser yang sama setiap kali.
 - Data hilang jika data browser dikosongkan. Guna **Pulihkan salinan** untuk mendapatkannya semula.

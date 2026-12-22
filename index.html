@@ -83,6 +83,13 @@
     #cetak th, #cetak td { border: 1px solid #555; padding: 5px 7px; color: #000; font-size: 10pt; overflow-wrap: anywhere; }
     #cetak thead { display: table-header-group; }
     #cetak tr { break-inside: avoid; }
+    #cetak section + section { break-before: page; }
+    #cetak .hadir { table-layout: fixed; }
+    #cetak .hadir th, #cetak .hadir td { padding: 5px 2px; text-align: center; font-size: 9pt; }
+    #cetak .hadir .bil { width: 9mm; } #cetak .hadir .jum { width: 13mm; }
+    #cetak .hadir .nama { width: 62mm; text-align: left; padding-left: 6px; }
+    #cetak .hadir td { height: 8mm; vertical-align: middle; }
+    #cetak .minggu { border-left: 2.5px solid #000 !important; }
   }
 </style>
 </head>
@@ -114,6 +121,7 @@
       <option value="semua">Semua rekod</option>
     </select>
     <button id="btnCetak">Cetak senarai</button>
+    <button id="btnHadir">Cetak kehadiran</button>
   </div>
   <p id="mesej" role="status"></p>
   <div class="jadual" id="senarai"></div>
@@ -133,6 +141,27 @@
 </div>
 
 <div id="cetak"></div>
+
+<dialog id="dialogHadir" aria-labelledby="tajukHadir">
+  <form id="borangHadir">
+    <h2 id="tajukHadir">Cetak senarai kehadiran</h2>
+    <fieldset>
+      <label>Bulan<select name="bulan"></select></label>
+      <label>Umur<select name="umur">
+        <option value="semua">Semua, diasingkan ikut umur</option>
+        <option value="4">4 tahun</option><option value="5">5 tahun</option><option value="6">6 tahun</option>
+      </select></label>
+      <label class="penuh">Cuti hujung minggu<select name="cuti">
+        <option value="6,0">Sabtu dan Ahad</option>
+        <option value="5,6">Jumaat dan Sabtu</option>
+      </select></label>
+    </fieldset>
+    <div class="butang">
+      <button class="utama" type="submit">Cetak</button>
+      <button type="button" id="btnBatalHadir">Batal</button>
+    </div>
+  </form>
+</dialog>
 
 <dialog id="dialog" aria-labelledby="tajukBorang">
   <form id="borang" novalidate>
@@ -196,13 +225,14 @@ function el(jenis, teks, kelas) {
 const mesej = t => { $("mesej").textContent = t; };
 
 // --- Paparan utama ---
+const ikutAbjad = (a, b) => a.nama.localeCompare(b.nama, "ms", { sensitivity: "base" });
 function pelajarDitapis() {
   const kata = $("cari").value.trim().toLowerCase(), tapis = $("tapis").value;
   return pelajar.filter(p => {
     const u = kiraUmur(p);
     const ikutUmur = tapis === "semua" || (tapis === "aktif" ? umurSah(u) : u === Number(tapis));
     return ikutUmur && [p.nama, p.mykid, p.telefon].join(" ").toLowerCase().includes(kata);
-  }).sort((a, b) => a.nama.localeCompare(b.nama, "ms", { sensitivity: "base" }));
+  }).sort(ikutAbjad);
 }
 
 function papar() {
@@ -388,7 +418,67 @@ function sediaCetak() {
   const tajuk = `Senarai pelajar sesi ${$("sesi").value}, ${$("tapis").selectedOptions[0].text}` + (cari ? `, carian "${cari}"` : "");
   $("cetak").replaceChildren(el("h1", $("namaTadika").textContent), el("p", `${tajuk}. Jumlah: ${data.length} pelajar.`), jadual);
 }
-window.addEventListener("beforeprint", sediaCetak);  // Ctrl+P juga berfungsi
+
+// --- Cetak: helaian kehadiran sebulan, ditanda dengan pen ---
+const BULAN = ["Januari", "Februari", "Mac", "April", "Mei", "Jun", "Julai", "Ogos", "September", "Oktober", "November", "Disember"];
+const HARI = ["Ahd", "Isn", "Sel", "Rab", "Kha", "Jum", "Sab"];
+const borangHadir = $("borangHadir");
+BULAN.forEach((b, i) => borangHadir.bulan.add(new Option(b, i)));
+
+const ikutUmur = u => pelajar.filter(p => kiraUmur(p) === u).sort(ikutAbjad);
+const umurHadir = () => (borangHadir.umur.value === "semua" ? [4, 5, 6] : [Number(borangHadir.umur.value)]).filter(u => ikutUmur(u).length);
+
+function helaianHadir(u) {
+  const tahun = Number($("sesi").value), bulan = Number(borangHadir.bulan.value);
+  const cuti = borangHadir.cuti.value.split(",").map(Number), hari = [];
+  const akhir = new Date(tahun, bulan + 1, 0).getDate();   // hari terakhir bulan itu
+  for (let t = 1; t <= akhir; t++) {
+    const h = new Date(tahun, bulan, t).getDay();
+    // Garis tebal menandakan minggu baru
+    if (!cuti.includes(h)) hari.push({ t, h, kelas: hari.length && t - hari.at(-1).t > 1 ? "minggu" : "" });
+  }
+  const jadual = el("table", undefined, "hadir"), thead = el("thead"), tbody = el("tbody"), kepala = el("tr");
+  kepala.append(el("th", "Bil.", "bil"), el("th", "Nama", "nama"));
+  hari.forEach(d => { const th = el("th", undefined, d.kelas); th.append(el("div", HARI[d.h]), el("div", d.t)); kepala.append(th); });
+  kepala.append(el("th", "Jumlah", "jum minggu"));
+  const data = ikutUmur(u);
+  data.forEach((p, i) => {
+    const tr = el("tr");
+    tr.append(el("td", i + 1), el("td", p.nama, "nama"), ...hari.map(d => el("td", "", d.kelas)), el("td", "", "minggu"));
+    tbody.append(tr);
+  });
+  thead.append(kepala); jadual.append(thead, tbody);
+  const helaian = el("section");
+  helaian.append(el("h1", $("namaTadika").textContent),
+    el("p", `Kehadiran ${BULAN[bulan]} ${tahun}, kelas ${u} tahun. Jumlah: ${data.length} pelajar. Guru: ______________________`),
+    jadual, el("p", "Tanda: / hadir, X tidak hadir, S sakit, C cuti"));
+  return helaian;
+}
+
+$("btnHadir").onclick = () => {
+  const kini = new Date();
+  borangHadir.bulan.value = kini.getFullYear() === Number($("sesi").value) ? kini.getMonth() : 0;
+  borangHadir.umur.value = ["4", "5", "6"].includes($("tapis").value) ? $("tapis").value : "semua";
+  borangHadir.cuti.value = localStorage.getItem("tadika_cuti") || "6,0";
+  $("tajukHadir").textContent = `Cetak senarai kehadiran ${$("sesi").value}`;
+  $("dialogHadir").showModal();
+};
+$("btnBatalHadir").onclick = () => $("dialogHadir").close();
+borangHadir.onsubmit = e => {
+  e.preventDefault();
+  localStorage.setItem("tadika_cuti", borangHadir.cuti.value);
+  $("dialogHadir").close();
+  if (!umurHadir().length) { mesej("Tiada pelajar untuk umur dan sesi ini."); return; }
+  cetakHadir = true;
+  window.print();
+};
+
+let cetakHadir = false;   // false = senarai pelajar, true = kehadiran
+window.addEventListener("beforeprint", () => {   // Ctrl+P mencetak senarai pelajar
+  if (cetakHadir) $("cetak").replaceChildren(...umurHadir().map(helaianHadir));
+  else sediaCetak();
+});
+window.addEventListener("afterprint", () => { cetakHadir = false; });
 $("btnCetak").onclick = () => {
   if (!pelajarDitapis().length) { mesej("Tiada pelajar untuk dicetak."); return; }
   window.print();
