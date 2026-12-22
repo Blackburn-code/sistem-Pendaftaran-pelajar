@@ -8,6 +8,14 @@ Sistem ringkas untuk mendaftar pelajar tadika 4, 5 dan 6 tahun. Tidak perlu inte
 3. Tekan **Daftar pelajar**.
 4. Tekan **Simpan salinan** selepas mendaftar, dan simpan fail itu dalam pendrive.
 
+## Tampal dari Excel
+1. Pilih sesi yang betul.
+2. Dalam Excel, pilih senarai murid termasuk baris tajuk dan tekan Ctrl+C.
+3. Tekan **Tampal dari Excel**, klik kotak, dan tekan Ctrl+V.
+4. Semak padanan lajur dan senarai murid, kemudian tekan **Masukkan**.
+
+Nama wajib ada, bersama tarikh lahir atau MyKid. Maklumat lain boleh diisi kemudian melalui **Edit**.
+
 ## Cetak
 Pilih umur (atau semua), kemudian tekan **Cetak senarai**. Nama disusun ikut abjad. Untuk simpan sebagai PDF, pilih **Save as PDF** pada bahagian pencetak.
 

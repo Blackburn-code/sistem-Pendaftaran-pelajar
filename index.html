@@ -65,6 +65,14 @@
   .semak input { width: 20px; height: 20px; }
   #ralat { color: var(--bahaya); font-weight: bold; margin-bottom: 12px; }
   #ralat:empty { display: none; }
+  #dialogTampal { width: min(960px, calc(100% - 24px)); }
+  #dialogTampal > * { margin-bottom: 14px; }
+  #dialogTampal h3 { font-size: 16px; margin: 20px 0 8px; }
+  #kotakTampal { white-space: pre; overflow: auto; font-size: 14px; }
+  #padanan { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+  #padanan .malap { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #semakan { max-height: 320px; overflow: auto; }
+  .kurang { color: #7a4b00; font-size: 14px; }
   @media (max-width: 560px) {
     fieldset { grid-template-columns: 1fr; }
     .umur { gap: 8px; } .umur button { padding: 10px; }
@@ -105,6 +113,7 @@
     <div class="butang">
       <label for="sesi">Sesi</label>
       <select id="sesi" style="width:auto"></select>
+      <button id="btnTampal">Tampal dari Excel</button>
       <button class="utama" id="btnDaftar">Daftar pelajar</button>
     </div>
   </header>
@@ -141,6 +150,23 @@
 </div>
 
 <div id="cetak"></div>
+
+<dialog id="dialogTampal" aria-labelledby="tajukTampal">
+  <h2 id="tajukTampal">Tampal dari Excel</h2>
+  <p>Dalam Excel, pilih senarai murid termasuk baris tajuk, tekan Ctrl+C, kemudian klik kotak di bawah dan tekan Ctrl+V.</p>
+  <textarea id="kotakTampal" rows="5" aria-label="Data dari Excel" spellcheck="false"></textarea>
+  <div id="hasilTampal" hidden>
+    <h3>1. Semak padanan lajur</h3>
+    <div id="padanan"></div>
+    <h3>2. Semak murid</h3>
+    <p id="ringkasan" role="status"></p>
+    <div class="jadual" id="semakan" tabindex="0" aria-label="Senarai semakan"></div>
+  </div>
+  <div class="butang">
+    <button class="utama" id="btnMasuk" disabled>Masukkan murid</button>
+    <button id="btnBatalTampal">Batal</button>
+  </div>
+</dialog>
 
 <dialog id="dialogHadir" aria-labelledby="tajukHadir">
   <form id="borangHadir">
@@ -275,12 +301,17 @@ function papar() {
   $("infoBackup").textContent = akhir ? "Salinan terakhir: " + new Date(akhir).toLocaleString("ms-MY") : "Belum ada salinan dibuat.";
 }
 
+// Murid dari Excel boleh masuk walaupun maklumat ini belum ada
+const belumIsi = p => [["jantina", "jantina"], ["penjaga", "penjaga"], ["telefon", "telefon"]].filter(([m]) => !p[m]).map(x => x[1]);
+
 function barisPelajar(p) {
   const tr = el("tr"), u = kiraUmur(p);
   const nama = el("td"); nama.append(el("strong", p.nama), el("div", p.mykid || "Tiada MyKid", "malap"));
   if (p.alahan) nama.append(el("div", "Alahan/penyakit: " + p.alahan, "alahan"));
+  const kurang = belumIsi(p);
+  if (kurang.length) nama.append(el("div", "Belum diisi: " + kurang.join(", "), "kurang"));
   const umur = el("td"); umur.append(el("span", u > 6 ? "Tamat" : u < 4 ? "Belum 4 tahun" : u + " tahun", "tanda u" + u));
-  const jaga = el("td"); jaga.append(el("div", `${p.penjaga} (${p.hubungan})`), el("div", p.telefon, "malap"));
+  const jaga = el("td"); jaga.append(el("div", p.penjaga ? `${p.penjaga} (${p.hubungan})` : ""), el("div", p.telefon, "malap"));
   const tindakan = el("td"), kotak = el("div", undefined, "butang");
   const edit = el("button", "Edit", "kecil"), padam = el("button", "Padam", "kecil bahaya");
   edit.onclick = () => bukaBorang(p);
@@ -482,6 +513,191 @@ window.addEventListener("afterprint", () => { cetakHadir = false; });
 $("btnCetak").onclick = () => {
   if (!pelajarDitapis().length) { mesej("Tiada pelajar untuk dicetak."); return; }
   window.print();
+};
+
+// --- Tampal dari Excel ---
+const MEDAN = { "": "Abaikan", nama: "Nama pelajar", mykid: "MyKid", tarikhLahir: "Tarikh lahir", jantina: "Jantina", alahan: "Alahan/penyakit",
+  penjaga: "Nama penjaga", hubungan: "Hubungan", telefon: "Telefon", telefon2: "Telefon kecemasan", alamat: "Alamat", bayar: "Yuran daftar dibayar" };
+let tampalan = null;   // { tajuk, baris, padan }
+
+// Excel menyalin sel dengan Tab, dan baris dengan Enter. Sel yang ada Enter dibalut tanda "
+function pecahExcel(teks) {
+  const baris = [[]]; let sel = "", petik = false;
+  teks = teks.replace(/\r\n?/g, "\n");
+  for (let i = 0; i < teks.length; i++) {
+    const c = teks[i];
+    if (petik) {
+      if (c !== '"') sel += c;
+      else if (teks[i + 1] === '"') { sel += '"'; i++; }
+      else petik = false;
+    } else if (c === '"' && sel === "" && /"(\t|\n|$)/.test(teks.slice(i + 1))) petik = true;
+    else if (c === "\t") { baris.at(-1).push(sel); sel = ""; }
+    else if (c === "\n") { baris.at(-1).push(sel); sel = ""; baris.push([]); }
+    else sel += c;
+  }
+  baris.at(-1).push(sel);
+  return baris.map(b => b.map(x => x.replace(/\s+/g, " ").trim().replace(/^'/, ""))).filter(b => b.some(x => x));
+}
+
+// Teka maksud lajur daripada tajuknya
+function tekaTajuk(t) {
+  t = t.toLowerCase();
+  const waris = /ibu|bapa|ayah|emak|mak\b|penjaga|waris|parent|mother|father|guardian/.test(t);
+  if (/kecemasan|emergency/.test(t)) return /nama|name/.test(t) ? "" : "telefon2";
+  if (/tel|phone|\bhp\b|h\/p/.test(t)) return "telefon";
+  if (/mykid|my kid|\bic\b|i\/c|kad pengenalan|sijil/.test(t)) return waris || /sijil/.test(t) ? "" : "mykid";
+  if (/kerja|gaji|e-?mel|email|umur|age\b|tempat/.test(t)) return "";
+  if (/lahir|birth|\bdob\b/.test(t)) return waris ? "" : "tarikhLahir";
+  if (/jantina|gender|\bsex\b/.test(t)) return "jantina";
+  if (/alah|penyakit|allerg/.test(t)) return "alahan";
+  if (/alamat|address/.test(t)) return "alamat";
+  if (/hubungan|relation/.test(t)) return "hubungan";
+  if (/yuran.*daftar|daftar.*yuran/.test(t)) return "bayar";
+  if (waris) return "penjaga";
+  if (/nama|name|murid|pelajar/.test(t)) return /kelas|guru|bil|no\b/.test(t) ? "" : "nama";
+  return "";
+}
+// Tiada tajuk: teka daripada isi lajur
+function tekaIsi(nilai) {
+  const isi = nilai.filter(Boolean), semua = f => isi.length && isi.filter(f).length >= isi.length * 0.7;
+  if (semua(x => x.replace(/\D/g, "").length === 12 && !/[a-z]/i.test(x))) return "mykid";
+  if (semua(x => bacaTarikh(x) || bacaTarikh(x, true))) return "tarikhLahir";
+  if (semua(bacaJantina)) return "jantina";
+  if (semua(x => /^[+\d][\d\s-]{7,}$/.test(x))) return "telefon";
+  if (semua(x => /[a-z]{2}/i.test(x))) return "nama";
+  return "";
+}
+function pilihPadanan(teka) {   // setiap medan digunakan sekali sahaja
+  const guna = new Set();
+  return teka.map((m, i) => {
+    if (m === "telefon" && guna.has(m)) m = "telefon2";
+    if (m === "nama" && !tampalan.tajuk && guna.has(m)) m = "penjaga";
+    if (guna.has(m)) return "";
+    if (m) guna.add(m);
+    return m;
+  });
+}
+
+function bacaJantina(x) {
+  if (/^(l|lelaki|laki-laki|m|male|boy)$/i.test(x)) return "Lelaki";
+  if (/^(p|perempuan|f|female|girl)$/i.test(x)) return "Perempuan";
+  return "";
+}
+const KOD_BULAN = { jan: 1, feb: 2, mac: 3, mar: 3, apr: 4, mei: 5, may: 5, jun: 6, jul: 7, ogo: 8, aug: 8, sep: 9, okt: 10, oct: 10, nov: 11, dis: 12, dec: 12 };
+// Biasa: hari/bulan/tahun. bulanDulu = true untuk Excel format Amerika
+function bacaTarikh(x, bulanDulu) {
+  let m, h, b, t;
+  if (m = x.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/)) [, t, b, h] = m;
+  else if (m = x.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4}|\d{2})(?!\d)/)) { [, h, b, t] = m; if (bulanDulu) [h, b] = [b, h]; }
+  else if (m = x.match(/^(\d{1,2})[\s-]+([a-z]{3})[a-z]*[\s,-]+(\d{4}|\d{2})$/i)) { [, h, b, t] = m; b = KOD_BULAN[b.toLowerCase()]; }
+  if (!m || !b) return "";
+  if (t.length === 2) t = "20" + t;
+  const iso = `${t}-${String(b).padStart(2, "0")}-${String(h).padStart(2, "0")}`, d = new Date(iso + "T00:00:00Z");
+  return !isNaN(d) && d.toISOString().slice(0, 10) === iso ? iso : "";
+}
+const tarikhCantik = t => `${Number(t.slice(8))} ${BULAN[Number(t.slice(5, 7)) - 1]} ${t.slice(0, 4)}`;
+
+function bacaTampalan() {
+  const semua = pecahExcel($("kotakTampal").value);
+  $("hasilTampal").hidden = !semua.length;
+  if (!semua.length) { tampalan = null; $("btnMasuk").disabled = true; $("btnMasuk").textContent = "Masukkan murid"; return; }
+  // Cari baris tajuk dalam 10 baris pertama
+  const skor = b => new Set(b.map(tekaTajuk).filter(Boolean)).size;
+  const atas = semua.slice(0, 10).map(skor), terbaik = Math.max(...atas), i = atas.indexOf(terbaik);
+  const ada = terbaik >= 2 && !semua[i].some(x => bacaTarikh(x) || bacaTarikh(x, true) || x.replace(/\D/g, "").length >= 9);
+  const baris = ada ? semua.slice(i + 1) : semua, lebar = Math.max(...semua.map(b => b.length));
+  tampalan = { tajuk: ada ? semua[i] : null, baris };
+  const lajur = [...Array(lebar).keys()];
+  tampalan.padan = pilihPadanan(lajur.map(k => ada ? tekaTajuk(semua[i][k] || "") : tekaIsi(baris.map(b => b[k] || ""))));
+  paparPadanan();
+  semakTampalan();
+}
+
+function paparPadanan() {
+  $("padanan").replaceChildren(...tampalan.padan.map((m, k) => {
+    const label = el("label", (tampalan.tajuk && tampalan.tajuk[k]) || "Lajur " + (k + 1)), pilih = el("select");
+    for (const x in MEDAN) pilih.add(new Option(MEDAN[x], x));
+    pilih.value = m;
+    pilih.onchange = () => {
+      const lama = tampalan.padan.indexOf(pilih.value);
+      if (pilih.value && lama >= 0) { tampalan.padan[lama] = ""; $("padanan").children[lama].querySelector("select").value = ""; }
+      tampalan.padan[k] = pilih.value;
+      semakTampalan();
+    };
+    const contoh = (tampalan.baris.find(b => b[k]) || [])[k];
+    label.append(pilih, el("span", contoh ? "Contoh: " + contoh : "Kosong", "malap"));
+    return label;
+  }));
+}
+
+function tukarBaris(b, bulanDulu) {
+  const { tajuk, padan } = tampalan, ambil = m => padan.includes(m) ? b[padan.indexOf(m)] || "" : "";
+  const p = { nama: ambil("nama"), mykid: "", tarikhLahir: "", jantina: bacaJantina(ambil("jantina")), alahan: ambil("alahan"), penjaga: ambil("penjaga"),
+    hubungan: "Penjaga", telefon: ambil("telefon"), telefon2: ambil("telefon2"), alamat: ambil("alamat"), bayar: /^(sudah|ya|yes|paid|telah|dibayar|\/|✓|✔)/i.test(ambil("bayar")) };
+  if (/^(tiada|tidak ada|none|nil|-+)$/i.test(p.alahan)) p.alahan = "";
+  const hub = ambil("hubungan") || (tajuk && tajuk[padan.indexOf("penjaga")]) || "";
+  if (/bapa|ayah|father/i.test(hub) && !/ibu/i.test(hub)) p.hubungan = "Bapa";
+  else if (/ibu|emak|mother/i.test(hub) && !/bapa/i.test(hub)) p.hubungan = "Ibu";
+  // Excel selalu membuang 0 di depan nombor telefon
+  for (const m of ["telefon", "telefon2"]) if (/^1\d[\s-]?\d{3,4}[\s-]?\d{4}$/.test(p[m])) p[m] = "0" + p[m];
+
+  if (!p.nama) return [p, "Tiada nama"];
+  const kid = ambil("mykid"), d = kid.replace(/\D/g, "");
+  if (/\de\+/i.test(kid)) return [p, "MyKid dipendekkan oleh Excel. Tukar format lajur itu kepada Number tanpa perpuluhan, kemudian salin semula"];
+  if (d) {
+    if (d.length !== 12 || !tarikhMykid(d)) return [p, `MyKid tidak sah: ${kid}`];
+    p.mykid = `${d.slice(0, 6)}-${d.slice(6, 8)}-${d.slice(8)}`;
+    p.jantina = p.jantina || (Number(d[11]) % 2 ? "Lelaki" : "Perempuan");
+  }
+  const lahir = ambil("tarikhLahir");
+  p.tarikhLahir = lahir ? bacaTarikh(lahir, bulanDulu) : d ? tarikhMykid(d) : "";
+  if (!p.tarikhLahir) return [p, lahir ? `Tarikh lahir tidak difahami: ${lahir}` : "Tiada tarikh lahir atau MyKid"];
+  if (d && tarikhMykid(d) !== p.tarikhLahir) return [p, "Tarikh lahir tidak sama dengan MyKid"];
+  if (!umurSah(kiraUmur(p))) return [p, `Umur ${kiraUmur(p)} pada sesi ${$("sesi").value}`];
+  return [p, ""];
+}
+const samaMurid = (a, b) => a.mykid && b.mykid ? a.mykid.replace(/\D/g, "") === b.mykid.replace(/\D/g, "")
+  : a.tarikhLahir === b.tarikhLahir && a.nama.toLowerCase() === b.nama.toLowerCase();
+
+function semakTampalan() {
+  // Jika ada tarikh seperti 3/15/2022, seluruh lajur dibaca sebagai bulan/hari/tahun
+  const k = tampalan.padan.indexOf("tarikhLahir"), tarikh = k < 0 ? [] : tampalan.baris.map(b => b[k] || "").filter(Boolean);
+  const bulanDulu = tarikh.some(x => !bacaTarikh(x) && bacaTarikh(x, true)) && tarikh.every(x => bacaTarikh(x, true));
+  const sah = [], tbody = el("tbody"), kepala = el("tr"), thead = el("thead"), jadual = el("table");
+  ["Nama", "Tarikh lahir", "Umur", "Penjaga", "Semakan"].forEach(t => kepala.append(el("th", t)));
+  const hasil = tampalan.baris.map(b => {
+    let [p, salah] = tukarBaris(b, bulanDulu);
+    if (!salah && pelajar.some(x => samaMurid(x, p))) salah = "Sudah ada dalam sistem";
+    if (!salah && sah.some(x => samaMurid(x, p))) salah = "Berulang dalam senarai ini";
+    if (!salah) sah.push(p);
+    return [p, salah];
+  });
+  // Baris bermasalah di atas supaya mudah dilihat
+  hasil.sort((a, b) => !!b[1] - !!a[1]).forEach(([p, salah]) => {
+    const tr = el("tr"), kurang = belumIsi(p);
+    tr.append(el("td", p.nama || "(kosong)"), el("td", p.tarikhLahir ? tarikhCantik(p.tarikhLahir) : ""), el("td", p.tarikhLahir ? kiraUmur(p) : ""), el("td", p.penjaga),
+      salah ? el("td", "Tidak dimasukkan: " + salah, "alahan") : kurang.length ? el("td", "Boleh masuk. Belum diisi: " + kurang.join(", "), "kurang") : el("td", "Lengkap"));
+    tbody.append(tr);
+  });
+  thead.append(kepala); jadual.append(thead, tbody);
+  $("semakan").replaceChildren(jadual);
+  const gagal = hasil.length - sah.length;
+  $("ringkasan").textContent = `${sah.length} murid boleh dimasukkan` + (gagal ? `, ${gagal} baris tidak dimasukkan.` : ".") + ` Sesi ${$("sesi").value}.`;
+  $("btnMasuk").disabled = !sah.length;
+  $("btnMasuk").textContent = sah.length ? `Masukkan ${sah.length} murid` : "Masukkan murid";
+  tampalan.sah = sah;
+}
+
+$("btnTampal").onclick = () => { $("kotakTampal").value = ""; bacaTampalan(); $("dialogTampal").showModal(); $("kotakTampal").focus(); };
+$("kotakTampal").oninput = bacaTampalan;
+$("btnBatalTampal").onclick = () => $("dialogTampal").close();
+$("btnMasuk").onclick = () => {
+  const baru = [...pelajar, ...tampalan.sah.map(p => ({ id: Date.now() + "-" + Math.random().toString(36).slice(2), ...p }))];
+  if (!simpan(baru)) return;
+  pelajar = baru;
+  $("dialogTampal").close();
+  mesej(`${tampalan.sah.length} murid telah dimasukkan. Tekan Simpan salinan untuk membuat backup.`);
+  papar();
 };
 
 // --- Data contoh (rekaan) ---
