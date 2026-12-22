@@ -901,10 +901,12 @@ function cetak(fungsi) { isiCetak = fungsi; window.print(); }
 window.addEventListener("beforeprint", () => $("cetak").replaceChildren(...(isiCetak || cetakSenarai)()));
 window.addEventListener("afterprint", () => isiCetak = null);
 function cetakSenarai() {
-  const senarai = pelajarDitapis(), cari = $("cari").value.trim();
-  const tajuk = `Senarai murid sesi ${sesi()}, ${TAPIS().find(t => String(t[0]) === String(tapis))[1]}` + (cari ? `, carian "${cari}"` : "");
-  return [kepalaCetak(), el("p", `${tajuk}. Jumlah: ${senarai.length} murid.`),
-    buatJadual(["Bil.", "Nama", "MyKid", "Umur", "Jantina", "Penjaga", "Telefon", "Alahan/penyakit"], senarai.map((p, i) => el("tr", undefined, "", ...[i + 1, p.nama, p.mykid, kiraUmur(p), p.jantina, p.penjaga, p.telefon, p.alahan].map(t => el("td", t)))))];
+  const semua = pelajarDitapis(), cari = $("cari").value.trim();
+  const helaian = (senarai, nama) => el("section", undefined, "", kepalaCetak(), el("p", `Senarai murid sesi ${sesi()}, ${nama}` + (cari ? `, carian "${cari}"` : "") + `. Jumlah: ${senarai.length} murid.`),
+    buatJadual(["Bil.", "Nama", "MyKid", "Umur", "Jantina", "Penjaga", "Telefon", "Alahan/penyakit"], senarai.map((p, i) => el("tr", undefined, "", ...[i + 1, p.nama, p.mykid, kiraUmur(p), p.jantina, p.penjaga, p.telefon, p.alahan].map(t => el("td", t))))));
+  // Semua kelas: setiap umur dicetak pada helaian sendiri
+  if (tapis === "aktif" && semua.length) return UMUR.map(u => [semua.filter(p => kiraUmur(p) === u), namaKelas(u)]).filter(([m]) => m.length).map(([m, n]) => helaian(m, n));
+  return [helaian(semua, TAPIS().find(t => String(t[0]) === String(tapis))[1])];
 }
 $("btnCetak").onclick = () => pelajarDitapis().length ? cetak(cetakSenarai) : mesej("Tiada murid untuk dicetak.");
 
