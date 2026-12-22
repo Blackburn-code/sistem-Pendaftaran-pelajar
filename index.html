@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pendaftaran Tadika</title>
+<style>
+  /* ===== 1. RUPA (CSS) ===== tukar warna di sini */
+  :root {
+    --latar: #f3f7f4; --kertas: #ffffff; --teks: #1d2f2a; --malap: #5a6b65;
+    --garis: #cfdbd5; --utama: #14634f; --bahaya: #ac2f22;
+    --u4: #ffd866; --u5: #8fd3f0; --u6: #f7ab94;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--latar); color: var(--teks);
+         font: 16px/1.5 "Trebuchet MS", "Segoe UI", sans-serif; }
+  .bekas { max-width: 1040px; margin: 0 auto; padding: 24px 16px 60px; }
+  header, .bar, .butang { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  header { justify-content: space-between; margin-bottom: 20px; }
+  h1 { font-size: 28px; line-height: 1.2; margin: 0; }
+  h2 { font-size: 20px; margin: 0 0 12px; }
+  p { margin: 0; }
+  .malap { color: var(--malap); font-size: 14px; }
+
+  button, input, select, textarea { font: inherit; color: inherit; }
+  input, select, textarea { width: 100%; padding: 9px 11px; background: #fff;
+         border: 1px solid #83958d; border-radius: 8px; }
+  button { padding: 9px 16px; border-radius: 8px; border: 1px solid var(--utama);
+         background: #fff; color: var(--utama); cursor: pointer; }
+  button:hover { background: #e6f0eb; }
+  button.utama { background: var(--utama); color: #fff; }
+  button.utama:hover { background: #0e4b3c; }
+  button.bahaya { border-color: var(--bahaya); color: var(--bahaya); }
+  button.kecil { padding: 5px 11px; font-size: 14px; }
+  :focus-visible { outline: 3px solid #e09b00; outline-offset: 2px; }
+
+  .umur { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 24px; }
+  .umur button { text-align: left; color: var(--teks); border: 3px solid transparent; padding: 12px 16px; }
+  .umur button[aria-pressed="true"] { border-color: var(--teks); }
+  .umur strong { display: block; font-size: 34px; line-height: 1.15; }
+  .u4 { background: var(--u4) !important; } .u5 { background: var(--u5) !important; }
+  .u6 { background: var(--u6) !important; }
+
+  .bar { margin-bottom: 12px; }
+  .bar input { flex: 1 1 220px; width: auto; } .bar select { width: auto; }
+  .jadual { overflow-x: auto; background: var(--kertas); border: 1px solid var(--garis); border-radius: 10px; }
+  table { width: 100%; border-collapse: collapse; min-width: 720px; }
+  th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--garis); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  th { font-size: 14px; color: var(--malap); }
+  .tanda { display: inline-block; padding: 1px 10px; border-radius: 6px; background: #e2e8e5; white-space: nowrap; }
+  .alahan { color: var(--bahaya); font-size: 14px; }
+  .kosong { padding: 32px 20px; text-align: center; }
+  .kosong button { margin-top: 12px; }
+  .simpanan { margin-top: 28px; }
+  .simpanan .butang { margin-top: 12px; }
+  #mesej { min-height: 24px; margin: 10px 0; font-weight: bold; color: var(--utama); }
+
+  dialog { width: min(700px, calc(100% - 24px)); border: 0; border-radius: 12px; padding: 24px; color: var(--teks); }
+  dialog::backdrop { background: rgb(15 35 28 / .55); }
+  fieldset { border: 0; padding: 0; margin: 0 0 22px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
+  legend { font-weight: bold; padding: 0; margin-bottom: 8px; }
+  .penuh { grid-column: 1 / -1; }
+  .semak { display: flex; gap: 10px; align-items: center; }
+  .semak input { width: 20px; height: 20px; }
+  #ralat { color: var(--bahaya); font-weight: bold; margin-bottom: 12px; }
+  #ralat:empty { display: none; }
+  @media (max-width: 560px) {
+    fieldset { grid-template-columns: 1fr; }
+    .umur { gap: 8px; } .umur button { padding: 10px; }
+  }
+</style>
+</head>
+<body>
+<!-- ===== 2. ISI HALAMAN (HTML) ===== -->
+<div class="bekas">
+  <header>
+    <div>
+      <!-- Tukar nama tadika di sini -->
+      <h1>Tadika Contoh</h1>
+      <p class="malap">Pendaftaran pelajar 4, 5 dan 6 tahun</p>
+    </div>
+    <div class="butang">
+      <label for="sesi">Sesi</label>
+      <select id="sesi" style="width:auto"></select>
+      <button class="utama" id="btnDaftar">Daftar pelajar</button>
+    </div>
+  </header>
+
+  <div class="umur" id="kadUmur"></div>
+
+  <div class="bar">
+    <input id="cari" type="search" placeholder="Cari nama, MyKid atau telefon" aria-label="Cari pelajar">
+    <select id="tapis" aria-label="Tapis umur">
+      <option value="aktif">Umur 4 hingga 6</option>
+      <option value="4">4 tahun</option>
+      <option value="5">5 tahun</option>
+      <option value="6">6 tahun</option>
+      <option value="semua">Semua rekod</option>
+    </select>
+  </div>
+  <p id="mesej" role="status"></p>
+  <div class="jadual" id="senarai"></div>
+
+  <section class="simpanan">
+    <h2>Simpanan data</h2>
+    <p>Data berada dalam browser di komputer ini sahaja. Buat salinan selepas setiap pendaftaran dan simpan dalam pendrive.</p>
+    <p class="malap" id="infoBackup"></p>
+    <div class="butang">
+      <button id="btnBackup">Simpan salinan</button>
+      <button id="btnPulih">Pulihkan salinan</button>
+      <button id="btnExcel">Muat turun untuk Excel</button>
+      <button id="btnBuangContoh" class="bahaya" hidden>Buang data contoh</button>
+      <input type="file" id="failPulih" accept=".json" hidden>
+    </div>
+  </section>
+</div>
+
+<dialog id="dialog" aria-labelledby="tajukBorang">
+  <form id="borang" novalidate>
+    <h2 id="tajukBorang">Daftar pelajar</h2>
+    <fieldset>
+      <legend>Maklumat pelajar</legend>
+      <label class="penuh">Nama penuh *<input name="nama" autocomplete="off"></label>
+      <label>No. MyKid<input name="mykid" inputmode="numeric" placeholder="220315-10-1234" autocomplete="off"></label>
+      <label>Tarikh lahir *<input name="tarikhLahir" type="date"></label>
+      <label>Jantina *<select name="jantina"><option value="">Pilih</option><option>Lelaki</option><option>Perempuan</option></select></label>
+      <label>Alahan atau penyakit<input name="alahan" placeholder="Kosongkan jika tiada" autocomplete="off"></label>
+      <p class="penuh malap" id="infoUmur" role="status"></p>
+    </fieldset>
+    <fieldset>
+      <legend>Maklumat penjaga</legend>
+      <label>Nama penjaga *<input name="penjaga" autocomplete="off"></label>
+      <label>Hubungan<select name="hubungan"><option>Ibu</option><option>Bapa</option><option>Penjaga</option></select></label>
+      <label>No. telefon *<input name="telefon" type="tel" placeholder="012-3456789" autocomplete="off"></label>
+      <label>Telefon kecemasan<input name="telefon2" type="tel" autocomplete="off"></label>
+      <label class="penuh">Alamat<textarea name="alamat" rows="2"></textarea></label>
+      <label class="penuh semak"><input name="bayar" type="checkbox"> Yuran pendaftaran sudah dibayar</label>
+    </fieldset>
+    <p id="ralat" role="alert"></p>
+    <div class="butang">
+      <button class="utama" type="submit">Simpan</button>
+      <button type="button" id="btnBatal">Batal</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+// ===== 3. FUNGSI (JAVASCRIPT) =====
+const KUNCI = "tadika_pelajar";          // nama "laci" simpanan dalam browser
+const KUNCI_BACKUP = "tadika_backup";
+const $ = id => document.getElementById(id);
+const borang = $("borang");
+let idEdit = null;                       // null = pelajar baru
+
+// --- Baca dan simpan data ---
+function baca() {
+  try { return JSON.parse(localStorage.getItem(KUNCI)) || []; }
+  catch { return []; }
+}
+function simpan(senarai) {
+  try { localStorage.setItem(KUNCI, JSON.stringify(senarai)); return true; }
+  catch { alert("Data TIDAK dapat disimpan. Pastikan browser bukan dalam mod incognito."); return false; }
+}
+let pelajar = baca();
+
+// --- Umur tadika dikira ikut TAHUN lahir, bukan hari jadi ---
+const kiraUmur = p => Number($("sesi").value) - Number(p.tarikhLahir.slice(0, 4));
+const umurSah = u => u >= 4 && u <= 6;
+
+// --- Pembantu kecil: bina elemen HTML dengan selamat ---
+function el(jenis, teks, kelas) {
+  const e = document.createElement(jenis);
+  if (teks !== undefined) e.textContent = teks;
+  if (kelas) e.className = kelas;
+  return e;
+}
+const mesej = t => { $("mesej").textContent = t; };
+
+// --- Paparan utama ---
+function pelajarDitapis() {
+  const kata = $("cari").value.trim().toLowerCase(), tapis = $("tapis").value;
+  return pelajar.filter(p => {
+    const u = kiraUmur(p);
+    const ikutUmur = tapis === "semua" || (tapis === "aktif" ? umurSah(u) : u === Number(tapis));
+    return ikutUmur && [p.nama, p.mykid, p.telefon].join(" ").toLowerCase().includes(kata);
+  }).sort((a, b) => a.nama.localeCompare(b.nama, "ms"));
+}
+
+function papar() {
+  // Tiga kad umur
+  $("kadUmur").replaceChildren(...[4, 5, 6].map(u => {
+    const b = el("button", undefined, "u" + u);
+    b.append(el("strong", pelajar.filter(p => kiraUmur(p) === u).length), u + " tahun");
+    b.setAttribute("aria-pressed", $("tapis").value === String(u));
+    b.onclick = () => {
+      $("tapis").value = $("tapis").value === String(u) ? "aktif" : String(u);
+      papar();
+      $("kadUmur").children[u - 4].focus();
+    };
+    return b;
+  }));
+
+  // Jadual pelajar
+  const data = pelajarDitapis();
+  if (data.length) {
+    const jadual = el("table"), kepala = el("tr");
+    ["Pelajar", "Umur", "Penjaga", "Yuran daftar", "Tindakan"].forEach(t => kepala.append(el("th", t)));
+    const thead = el("thead"), tbody = el("tbody");
+    thead.append(kepala);
+    data.forEach(p => tbody.append(barisPelajar(p)));
+    jadual.append(thead, tbody);
+    $("senarai").replaceChildren(jadual);
+  } else {
+    const kosong = el("div", undefined, "kosong");
+    kosong.append(el("p", pelajar.length ? "Tiada pelajar yang sepadan untuk sesi ini." : "Belum ada pelajar. Tekan Daftar pelajar untuk bermula."));
+    if (!pelajar.length) {
+      const b = el("button", "Cuba dengan data contoh");
+      b.onclick = isiContoh;
+      kosong.append(b);
+    }
+    $("senarai").replaceChildren(kosong);
+  }
+
+  $("btnBuangContoh").hidden = !pelajar.some(p => p.contoh);
+  const akhir = localStorage.getItem(KUNCI_BACKUP);
+  $("infoBackup").textContent = akhir ? "Salinan terakhir: " + new Date(akhir).toLocaleString("ms-MY") : "Belum ada salinan dibuat.";
+}
+
+function barisPelajar(p) {
+  const tr = el("tr"), u = kiraUmur(p);
+  const nama = el("td"); nama.append(el("strong", p.nama), el("div", p.mykid || "Tiada MyKid", "malap"));
+  if (p.alahan) nama.append(el("div", "Alahan/penyakit: " + p.alahan, "alahan"));
+  const umur = el("td"); umur.append(el("span", u > 6 ? "Tamat" : u < 4 ? "Belum 4 tahun" : u + " tahun", "tanda u" + u));
+  const jaga = el("td"); jaga.append(el("div", `${p.penjaga} (${p.hubungan})`), el("div", p.telefon, "malap"));
+  const tindakan = el("td"), kotak = el("div", undefined, "butang");
+  const edit = el("button", "Edit", "kecil"), padam = el("button", "Padam", "kecil bahaya");
+  edit.onclick = () => bukaBorang(p);
+  padam.onclick = () => {
+    if (!confirm(`Padam rekod ${p.nama}? Tindakan ini tidak boleh dibatalkan.`)) return;
+    const baru = pelajar.filter(x => x.id !== p.id);
+    if (simpan(baru)) { pelajar = baru; mesej("Rekod dipadam."); papar(); }
+  };
+  kotak.append(edit, padam); tindakan.append(kotak);
+  tr.append(nama, umur, jaga, el("td", p.bayar ? "Sudah bayar" : "Belum bayar"), tindakan);
+  return tr;
+}
+
+// --- Borang ---
+function bukaBorang(p) {
+  borang.reset();
+  idEdit = p ? p.id : null;
+  $("tajukBorang").textContent = p ? "Edit pelajar" : "Daftar pelajar";
+  $("ralat").textContent = "";
+  if (p) for (const medan of borang.elements) {
+    if (!medan.name) continue;
+    if (medan.type === "checkbox") medan.checked = !!p[medan.name];
+    else medan.value = p[medan.name] ?? "";
+  }
+  tunjukUmur();
+  $("dialog").showModal();
+}
+
+function tunjukUmur() {
+  const t = borang.tarikhLahir.value;
+  if (!t) { $("infoUmur").textContent = ""; return; }
+  const u = kiraUmur({ tarikhLahir: t });
+  $("infoUmur").textContent = `Sesi ${$("sesi").value}: ` + (umurSah(u) ? `kelas ${u} tahun` : `umur ${u}, di luar had 4 hingga 6 tahun`);
+}
+
+// MyKid: 6 digit pertama = tarikh lahir, digit akhir ganjil = lelaki
+borang.mykid.oninput = () => {
+  const d = borang.mykid.value.replace(/\D/g, "");
+  if (d.length !== 12) return;
+  borang.mykid.value = `${d.slice(0, 6)}-${d.slice(6, 8)}-${d.slice(8)}`;
+  const tarikh = tarikhMykid(d);
+  if (tarikh) borang.tarikhLahir.value = tarikh;
+  borang.jantina.value = Number(d[11]) % 2 ? "Lelaki" : "Perempuan";
+  tunjukUmur();
+};
+function tarikhMykid(d) {
+  const t = `20${d.slice(0, 2)}-${d.slice(2, 4)}-${d.slice(4, 6)}`, h = new Date(t + "T00:00:00Z");
+  return !isNaN(h) && h.toISOString().slice(0, 10) === t ? t : "";
+}
+borang.tarikhLahir.oninput = tunjukUmur;
+
+function semak(p) {
+  const wajib = { nama: "nama pelajar", tarikhLahir: "tarikh lahir", jantina: "jantina", penjaga: "nama penjaga", telefon: "nombor telefon" };
+  for (const m in wajib) if (!p[m]) return [m, `Sila isi ${wajib[m]}.`];
+  const d = p.mykid.replace(/\D/g, "");
+  if (p.mykid && (d.length !== 12 || !tarikhMykid(d))) return ["mykid", "No. MyKid mesti 12 digit dan bermula dengan tarikh lahir yang betul."];
+  if (d && tarikhMykid(d) !== p.tarikhLahir) return ["tarikhLahir", "Tarikh lahir tidak sama dengan No. MyKid."];
+  if (d && pelajar.some(x => x.id !== idEdit && x.mykid.replace(/\D/g, "") === d)) return ["mykid", "No. MyKid ini sudah didaftarkan."];
+  // Rekod lama masih boleh diedit walaupun pelajar sudah tamat
+  if (!idEdit && !umurSah(kiraUmur(p))) return ["tarikhLahir", `Umur mesti 4 hingga 6 tahun untuk sesi ${$("sesi").value}. Semak tarikh lahir atau sesi.`];
+  const tel = p.telefon.replace(/\D/g, "");
+  if (tel.length < 9 || tel.length > 13) return ["telefon", "Nombor telefon tidak lengkap."];
+  return null;
+}
+
+borang.onsubmit = e => {
+  e.preventDefault();
+  const p = {};
+  for (const m of borang.elements) if (m.name) p[m.name] = m.type === "checkbox" ? m.checked : m.value.trim();
+  const salah = semak(p);
+  if (salah) { $("ralat").textContent = salah[1]; borang[salah[0]].focus(); return; }
+  const baru = idEdit
+    ? pelajar.map(x => x.id === idEdit ? { ...x, ...p } : x)
+    : [...pelajar, { id: Date.now() + "-" + Math.random().toString(36).slice(2), ...p }];
+  if (!simpan(baru)) return;
+  pelajar = baru;
+  $("dialog").close();
+  mesej(`${p.nama} telah disimpan.`);
+  papar();
+};
+
+// --- Salinan data ---
+function muatTurun(nama, isi, jenis) {
+  const a = el("a");
+  a.href = URL.createObjectURL(new Blob([isi], { type: jenis }));
+  a.download = nama; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function tarikhFail() {
+  const d = new Date(), dua = n => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${dua(d.getMonth() + 1)}-${dua(d.getDate())}`;
+}
+
+$("btnBackup").onclick = () => {
+  muatTurun(`salinan-tadika-${tarikhFail()}.json`, JSON.stringify(pelajar, null, 2), "application/json");
+  localStorage.setItem(KUNCI_BACKUP, new Date().toISOString());
+  mesej("Salinan dimuat turun. Semak folder Downloads."); papar();
+};
+$("btnPulih").onclick = () => $("failPulih").click();
+$("failPulih").onchange = async e => {
+  const fail = e.target.files[0];
+  if (!fail) return;
+  try {
+    const data = JSON.parse(await fail.text());
+    const teks = ["id", "nama", "mykid", "tarikhLahir", "penjaga", "telefon"];
+    if (!Array.isArray(data) || !data.every(p => p && teks.every(m => typeof p[m] === "string"))) throw 0;
+    if (confirm(`Salinan ada ${data.length} pelajar. Ia akan menggantikan ${pelajar.length} rekod sekarang. Teruskan?`) && simpan(data)) {
+      pelajar = data; mesej("Data telah dipulihkan."); papar();
+    }
+  } catch { alert("Fail ini bukan salinan data tadika yang sah. Data sekarang tidak berubah."); }
+  e.target.value = "";
+};
+$("btnExcel").onclick = () => {
+  const lajur = { nama: "Nama", mykid: "MyKid", tarikhLahir: "Tarikh lahir", jantina: "Jantina", alahan: "Alahan", penjaga: "Penjaga",
+                  hubungan: "Hubungan", telefon: "Telefon", telefon2: "Telefon kecemasan", alamat: "Alamat" };
+  // Tanda ' menghalang Excel membaca teks sebagai formula dan membuang 0 di depan telefon
+  const sel = v => { v = String(v ?? ""); if (/^([=+\-@]|0\d+$)/.test(v)) v = "'" + v; return `"${v.replace(/"/g, '""')}"`; };
+  const baris = pelajarDitapis().map(p => [...Object.keys(lajur).map(k => p[k]), kiraUmur(p), p.bayar ? "Sudah" : "Belum"]);
+  const isi = [[...Object.values(lajur), "Umur", "Yuran daftar"], ...baris].map(b => b.map(sel).join(",")).join("\r\n");
+  muatTurun(`pelajar-${$("sesi").value}.csv`, "\ufeff" + isi, "text/csv");
+  mesej("Senarai yang dipaparkan telah dimuat turun.");
+};
+
+// --- Data contoh (rekaan) ---
+function isiContoh() {
+  const s = Number($("sesi").value);
+  const buat = (n, nama, umur, jantina, penjaga, hubungan, alahan, bayar) => ({
+    id: "contoh-" + n, contoh: true, nama, mykid: "", tarikhLahir: `${s - umur}-0${n}-15`, jantina, alahan,
+    penjaga, hubungan, telefon: "012-000000" + n, telefon2: "", alamat: "Alamat contoh", bayar });
+  const baru = [
+    buat(1, "Contoh Aiman", 4, "Lelaki", "Ibu Aiman", "Ibu", "", true),
+    buat(2, "Contoh Mei Ling", 5, "Perempuan", "Bapa Mei Ling", "Bapa", "Kacang", false),
+    buat(3, "Contoh Kavin", 6, "Lelaki", "Ibu Kavin", "Ibu", "", true)];
+  if (simpan(baru)) { pelajar = baru; mesej("Data contoh dimasukkan."); papar(); }
+}
+$("btnBuangContoh").onclick = () => {
+  const baru = pelajar.filter(p => !p.contoh);
+  if (confirm("Buang semua data contoh?") && simpan(baru)) { pelajar = baru; mesej("Data contoh dibuang."); papar(); }
+};
+
+// --- Mula ---
+// Mulai September, sesi tahun depan dipilih kerana pendaftaran baru biasanya bermula
+const kini = new Date(), sesiAsal = kini.getFullYear() + (kini.getMonth() >= 8 ? 1 : 0);
+for (let t = sesiAsal - 2; t <= sesiAsal + 2; t++) $("sesi").add(new Option(t, t, t === sesiAsal, t === sesiAsal));
+$("sesi").onchange = $("tapis").onchange = $("cari").oninput = papar;
+$("btnDaftar").onclick = () => bukaBorang(null);
+$("btnBatal").onclick = () => $("dialog").close();
+window.addEventListener("storage", () => { pelajar = baca(); papar(); });  // jika dibuka dalam dua tab
+papar();
+</script>
+</body>
+</html>
